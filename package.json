@@ -1,0 +1,17 @@
+{
+  "name": "colony-flow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ad-free, authentic mobile-first PWA recreation of the ant-colony pixel puzzle game Colony Flow!",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "verify": "node --experimental-strip-types scripts/verify-levels.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}

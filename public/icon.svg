@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F9CF9F"/>
+      <stop offset="100%" stop-color="#E79E62"/>
+    </linearGradient>
+    <linearGradient id="cubeTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE056"/>
+      <stop offset="100%" stop-color="#FFB82E"/>
+    </linearGradient>
+    <linearGradient id="antBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF7F3F"/>
+      <stop offset="100%" stop-color="#E24E1B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- subtle board frame -->
+  <rect x="64" y="64" width="384" height="384" rx="68" fill="#E3CCB2" stroke="#FFF4E5" stroke-width="10"/>
+  <rect x="86" y="86" width="340" height="340" rx="52" fill="#F4ECE2"/>
+  <!-- pixel cube carried by ant -->
+  <rect x="196" y="102" width="120" height="106" rx="24" fill="#D98316"/>
+  <rect x="196" y="92" width="120" height="96" rx="24" fill="url(#cubeTop)"/>
+  <rect x="212" y="104" width="88" height="22" rx="10" fill="#FFF4B8" opacity="0.7"/>
+  <!-- ant legs -->
+  <g stroke="#8F2A0A" stroke-width="12" stroke-linecap="round" fill="none">
+    <path d="M210 278 Q155 256 134 282"/>
+    <path d="M206 312 Q148 312 128 342"/>
+    <path d="M215 344 Q164 366 150 398"/>
+    <path d="M302 278 Q357 256 378 282"/>
+    <path d="M306 312 Q364 312 384 342"/>
+    <path d="M297 344 Q348 366 362 398"/>
+  </g>
+  <!-- ant abdomen -->
+  <ellipse cx="256" cy="364" rx="56" ry="48" fill="url(#antBody)"/>
+  <ellipse cx="238" cy="346" rx="18" ry="12" fill="#FFB285" opacity="0.5"/>
+  <!-- ant thorax -->
+  <ellipse cx="256" cy="304" rx="34" ry="26" fill="url(#antBody)"/>
+  <!-- ant head -->
+  <circle cx="256" cy="240" r="54" fill="url(#antBody)"/>
+  <!-- antennae -->
+  <path d="M232 196 Q210 166 192 178" stroke="#8F2A0A" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M280 196 Q302 166 320 178" stroke="#8F2A0A" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <circle cx="190" cy="178" r="9" fill="#5A1A05"/>
+  <circle cx="322" cy="178" r="9" fill="#5A1A05"/>
+  <!-- big cute eyes -->
+  <ellipse cx="234" cy="232" rx="17" ry="21" fill="#FFFFFF"/>
+  <ellipse cx="278" cy="232" rx="17" ry="21" fill="#FFFFFF"/>
+  <circle cx="237" cy="228" r="9" fill="#231610"/>
+  <circle cx="275" cy="228" r="9" fill="#231610"/>
+  <circle cx="240" cy="224" r="3.5" fill="#FFFFFF"/>
+  <circle cx="278" cy="224" r="3.5" fill="#FFFFFF"/>
+</svg>
