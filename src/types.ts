@@ -163,6 +163,12 @@ export interface LevelBlueprint {
     linkedChainSize?: number;  // optional 3- or 4-box chain
     mysteryBoard?: boolean;    // add mystery '?' pixel cluster on inner board
     keys?: number;             // count of colored key + padlocked tray box pairs
+    /** Strategic difficulty (0 = classic Lv.1-50, 1..5 = progressively trickier burials & interleaved columns) */
+    burialLevel?: number;
+    /** Target peel fraction (0.20..0.60) for placing keys deeper inside the board */
+    keyDepth?: number;
+    /** Smaller chunks create tighter tray puzzles (e.g. 0.75..1.0) */
+    chunkScale?: number;
   };
   /** Optional deterministic seed tweak */
   seed?: number;

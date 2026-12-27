@@ -599,6 +599,41 @@ body {
 
 /* ==================== LEVEL GALLERY GRID ==================== */
 
+.gallery-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gallery-tab {
+  border: 2px solid #dec9b1;
+  background: #f4eadf;
+  color: var(--brown-soft);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.gallery-tab.active {
+  background: linear-gradient(180deg, var(--tier-light) 0%, var(--tier-main) 100%);
+  border-color: var(--tier-dark);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--tier-dark);
+}
+
+.gallery-chapter-caption {
+  margin: -6px 0 0;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--brown-ink);
+}
+
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

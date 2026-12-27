@@ -4,8 +4,8 @@ An authentic, **100% ad-free**, offline-capable mobile-first Progressive Web App
 
 ## Features
 
-- **50 Handcrafted Pixel-Art Levels (Levels 1–50)** — Faithfully following the real game's progression, from the **Golden Star**, **Heart & Bowtie**, **Sweet Apple**, and **Mushroom House** to **Cozy Raccoon**, **Berry Cake**, **Beach Coconut**, **Mystery Melon**, **Peaceful Swan**, **Retro Arcade**, and **Classic Truck**.
-- **100% Verified Solvable Without Boosters** — Every single level is verified by an automated outside-in BFS solver (`npm run verify`) to guarantee exact pixel-to-box parity and zero paywall traps.
+- **150 Handcrafted Pixel-Art Levels (Levels 1–150 across 5 Chapters)** — Starting with the classic 50 stages (Golden Star, Heart & Bowtie, Mushroom House, Cozy Raccoon, Beach Coconut, Peaceful Swan, Retro Arcade, etc.) and escalating across 100 increasingly strategic 16×16–18×18 puzzles with tray burials, double-buried columns, deep keys, and 3–4 box chains up to **Level 150: Golden Ant Queen**.
+- **100% Verified Solvable Without Boosters** — Every single one of all 150 levels is verified by an automated outside-in BFS solver (`npm run verify`) to guarantee exact pixel-to-box parity and zero paywall traps.
 - **Authentic Mechanics & Gimmicks**:
   - **Outside-in BFS ant pathing** along the raised wooden perimeter highway and cleared floor cells.
   - **Color-matched 3D cartoon ants** marching out of active waiting-slot boxes, carrying harvested 3D bevelled pixel cubes in front of their mandibles, and diving back into the centered burrow nest hole.

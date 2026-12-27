@@ -1,4 +1,4 @@
-const CACHE_NAME = 'colony-flow-v1';
+const CACHE_NAME = 'colony-flow-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

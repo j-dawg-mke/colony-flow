@@ -2,7 +2,7 @@ import './styles.css';
 import { ColonyAudio } from './audio';
 import { GameEngine } from './engine/GameEngine';
 import { GameRenderer } from './engine/Renderer';
-import { getLevelBlueprint, LEVEL_BLUEPRINTS, TOTAL_LEVELS } from './levels';
+import { getLevelBlueprint, LEVEL_BLUEPRINTS, LEVEL_CHAPTERS, TOTAL_LEVELS } from './levels';
 import { isValidColorKey, PALETTE } from './palette';
 import {
   BOOSTER_COSTS,
@@ -40,6 +40,8 @@ const btnOpenGallery = document.getElementById('btn-open-gallery') as HTMLButton
 const modalGallery = document.getElementById('modal-gallery') as HTMLDivElement;
 const btnCloseGallery = document.getElementById('btn-close-gallery') as HTMLButtonElement;
 const galleryProgress = document.getElementById('gallery-progress') as HTMLParagraphElement;
+const galleryTabs = document.getElementById('gallery-tabs') as HTMLDivElement;
+const galleryChapterCaption = document.getElementById('gallery-chapter-caption') as HTMLParagraphElement;
 const galleryGrid = document.getElementById('gallery-grid') as HTMLDivElement;
 
 const modalWin = document.getElementById('modal-win') as HTMLDivElement;
@@ -126,6 +128,11 @@ const INTRO_HINTS: Record<number, string> = {
   20: 'Super Hard! Watch the 4-box chain — open plenty of space first.',
   31: 'New: Mystery "?" tiles on the board reveal when adjacent tiles clear!',
   41: 'New: Collect the glowing Key on the board to unlock its padlock!',
+  51: 'Chapter 2: Clever Tactics! Watch for buried inner colors in the front row!',
+  76: 'Chapter 3: Master Colony! Larger 17×17 murals with trickier stack traps.',
+  101: 'Chapter 4: Grand Architect! 18×18 puzzles with double-buried columns.',
+  126: 'Chapter 5: Legend of the Nest! Plan every slot — zero ads, pure strategy.',
+  150: 'Grand Finale: The Golden Ant Queen! Conquer all 4 keys & chains!',
 };
 
 function startLevel(levelNumber: number): void {
@@ -301,12 +308,35 @@ function drawArtworkPreview(targetCanvas: HTMLCanvasElement, bp: LevelBlueprint)
   }
 }
 
-function openGallery(): void {
-  hideAllModals();
-  galleryProgress.textContent = `Completed ${save.completedLevels.length} / ${TOTAL_LEVELS} pixel artworks`;
-  galleryGrid.innerHTML = '';
+let activeGalleryChapterId = 'ch1';
 
-  for (const bp of LEVEL_BLUEPRINTS) {
+function renderGalleryChapter(chapterId: string): void {
+  activeGalleryChapterId = chapterId;
+  const chapter = LEVEL_CHAPTERS.find((c) => c.id === chapterId) ?? LEVEL_CHAPTERS[0];
+
+  galleryTabs.innerHTML = '';
+  for (const ch of LEVEL_CHAPTERS) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.role = 'tab';
+    tab.className = 'gallery-tab';
+    if (ch.id === chapter.id) tab.classList.add('active');
+    tab.textContent = ch.label;
+    tab.setAttribute('aria-selected', String(ch.id === chapter.id));
+    tab.addEventListener('click', () => renderGalleryChapter(ch.id));
+    galleryTabs.appendChild(tab);
+  }
+
+  const chapterCompleted = save.completedLevels.filter(
+    (lv) => lv >= chapter.start && lv <= chapter.end
+  ).length;
+  const chapterCount = chapter.end - chapter.start + 1;
+  galleryChapterCaption.textContent = `${chapter.subtitle} (${chapterCompleted}/${chapterCount})`;
+
+  galleryGrid.innerHTML = '';
+  const slice = LEVEL_BLUEPRINTS.filter((bp) => bp.level >= chapter.start && bp.level <= chapter.end);
+
+  for (const bp of slice) {
     const completed = save.completedLevels.includes(bp.level);
     const isCurrent = bp.level === engine.level.blueprint.level;
 
@@ -350,7 +380,15 @@ function openGallery(): void {
 
     galleryGrid.appendChild(btn);
   }
+  galleryGrid.scrollTop = 0;
+}
 
+function openGallery(): void {
+  hideAllModals();
+  galleryProgress.textContent = `Completed ${save.completedLevels.length} / ${TOTAL_LEVELS} pixel artworks`;
+  const curLv = engine.level.blueprint.level;
+  const curChapter = LEVEL_CHAPTERS.find((c) => curLv >= c.start && curLv <= c.end);
+  renderGalleryChapter(curChapter?.id ?? activeGalleryChapterId);
   modalGallery.classList.remove('hidden');
 }
 
