@@ -240,13 +240,13 @@ export class GameRenderer {
     elapsed: number,
     highlightedKey: ColorKey | null
   ): void {
-    const gap = Math.max(0.8, size * 0.055);
+    const gap = Math.max(0.45, size * 0.045);
     const w = size - gap * 2;
     const h = size - gap * 2;
     const px = x + gap;
     const py = y + gap;
-    const depth = Math.max(2.5, size * 0.17);
-    const rad = Math.max(2.5, size * 0.22);
+    const depth = Math.max(1.6, size * 0.16);
+    const rad = Math.max(1.6, size * 0.2);
 
     ctx.save();
     // Flip animation if freshly revealed from Mystery '?'
@@ -261,8 +261,8 @@ export class GameRenderer {
     const pal = isMystery ? MYSTERY_PALETTE : PALETTE[cell.color];
 
     // Soft drop shadow onto cream board
-    ctx.fillStyle = 'rgba(72, 48, 28, 0.24)';
-    roundRectPath(ctx, px + 0.5, py + depth + 1.2, w, h - depth * 0.25, rad);
+    ctx.fillStyle = 'rgba(72, 48, 28, 0.22)';
+    roundRectPath(ctx, px + 0.4, py + depth + 0.9, w, h - depth * 0.25, rad);
     ctx.fill();
 
     // Shaded 3D front/bottom skirt
@@ -282,15 +282,15 @@ export class GameRenderer {
 
     // Glossy top-edge specular sheen
     ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-    roundRectPath(ctx, px + w * 0.14, py + 1.2, w * 0.72, Math.max(1.8, topH * 0.22), rad * 0.6);
+    roundRectPath(ctx, px + w * 0.14, py + 0.9, w * 0.72, Math.max(1.2, topH * 0.2), rad * 0.55);
     ctx.fill();
 
     // Subtle '?' symbol on Mystery board tiles
     if (isMystery) {
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#2A2D34';
-      ctx.lineWidth = Math.max(1.5, size * 0.12);
-      ctx.font = `800 ${Math.round(size * 0.58)}px "Fredoka", system-ui, sans-serif`;
+      ctx.lineWidth = Math.max(1.3, size * 0.12);
+      ctx.font = `800 ${Math.max(8, Math.round(size * 0.6))}px "Fredoka", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.strokeText('?', cx, py + topH * 0.58);
@@ -299,13 +299,13 @@ export class GameRenderer {
 
     // Gleaming 3D Key resting on top of key-bearing pixel!
     if (cell.keyColor) {
-      const bob = Math.sin(elapsed * 4.2 + cell.c) * 2;
+      const bob = Math.sin(elapsed * 4.2 + cell.c) * 1.8;
       const isHighlighted = highlightedKey === cell.keyColor;
       this.drawMiniKey(
         ctx,
         cx,
         py + topH * 0.45 + bob,
-        size * (isHighlighted ? 0.85 : 0.72),
+        Math.max(12, size * (isHighlighted ? 0.95 : 0.82)),
         cell.keyColor,
         isHighlighted
       );
@@ -399,6 +399,7 @@ export class GameRenderer {
     const L = engine.layout;
     const occupiedCount = engine.slots.filter((s) => s.box !== null).length;
     const isDanger = occupiedCount >= engine.maxSlots - 1;
+    const jamProgress = engine.getJamProgress();
     const rad = Math.max(9, Math.round(L.slotSize * 0.22));
 
     for (let i = 0; i < engine.slots.length; i++) {
@@ -412,17 +413,24 @@ export class GameRenderer {
       ctx.fill();
 
       // 3D bottom lip of white slot
-      ctx.fillStyle = '#DDD5CC';
+      ctx.fillStyle = jamProgress > 0 ? '#E8A2A8' : '#DDD5CC';
       roundRectPath(ctx, sx, sy + 2, L.slotSize, L.slotSize, rad);
       ctx.fill();
 
-      // Clean bright white rounded square face
-      ctx.fillStyle = '#FFFFFF';
+      // Clean bright white rounded square face (tints soft crimson during jam auto-restart)
+      ctx.fillStyle = jamProgress > 0 ? '#FFE5E8' : '#FFFFFF';
       roundRectPath(ctx, sx, sy, L.slotSize, L.slotSize - 2, rad);
       ctx.fill();
 
-      // Soft warning amber/red outline on last empty slot when tight
-      if (isDanger && engine.slots[i].box === null) {
+      // Crimson jam border pulse before auto-restart
+      if (jamProgress > 0) {
+        const pulse = 0.55 + 0.45 * Math.sin(jamProgress * Math.PI * 4);
+        ctx.strokeStyle = `rgba(245, 45, 68, ${pulse})`;
+        ctx.lineWidth = 3.5;
+        roundRectPath(ctx, sx - 1.5, sy - 1.5, L.slotSize + 3, L.slotSize + 1, rad + 1);
+        ctx.stroke();
+      } else if (isDanger && engine.slots[i].box === null) {
+        // Soft warning outline on last empty slot when tight
         const pulse = 0.4 + 0.6 * Math.sin(engine.elapsed * 6);
         ctx.strokeStyle = `rgba(245, 61, 79, ${0.35 + pulse * 0.45})`;
         ctx.lineWidth = 2.5;

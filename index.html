@@ -9,7 +9,7 @@
     <title>Colony Flow! — Ad-Free Ant Pixel Puzzle</title>
     <meta
       name="description"
-      content="Relaxing, 100% ad-free ant colony pixel-art puzzle game with 50 handcrafted levels, ASMR wooden sound effects, and offline PWA support."
+      content="Challenging, 100% ad-free ant colony pixel-art puzzle game with 150 high-precision levels, 3-slot strategy, ASMR sound effects, and offline PWA support."
     />
     <meta name="theme-color" content="#3C8CE7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -58,9 +58,6 @@
         <span id="booster-banner-text">Select a target</span>
         <button id="btn-cancel-booster" class="booster-cancel-btn" type="button">Cancel</button>
       </div>
-
-      <!-- Subtle Toast Hint -->
-      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
       <!-- Main Unified 60fps Game Canvas -->
       <main class="canvas-stage">
@@ -270,22 +267,6 @@
           <div class="modal-actions">
             <button id="btn-next-level" class="btn-3d btn-green" type="button">Next Level</button>
             <button id="btn-win-replay" class="btn-3d btn-cream" type="button">Replay</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- SLOTS FULL (LOSS / RESCUE) MODAL -->
-      <div id="modal-lose" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lose-title">
-        <div class="modal-card">
-          <span class="lose-ribbon">SLOTS FULL</span>
-          <h2 id="lose-title">Colony Jammed!</h2>
-          <p class="modal-subtitle">
-            All waiting slots are occupied by colors with no open path right now. Rescue the run or try a fresh strategy!
-          </p>
-          <div class="modal-actions">
-            <button id="btn-lose-extra-slot" class="btn-3d btn-blue" type="button">Use +1 Extra Slot</button>
-            <button id="btn-lose-claw" class="btn-3d btn-purple" type="button">Pick Up a Box (Claw)</button>
-            <button id="btn-lose-restart" class="btn-3d btn-green" type="button">Free Instant Restart</button>
           </div>
         </div>
       </div>

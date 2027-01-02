@@ -57,7 +57,7 @@ export interface LayoutMetrics {
 export class GameEngine {
   public level!: BuiltLevel;
   public slots: SlotState[] = [];
-  public maxSlots = 5;
+  public maxSlots = 3;
   public ants: AntEntity[] = [];
   public particles: Particle[] = [];
   public flyingKeys: FlyingKey[] = [];
@@ -76,6 +76,7 @@ export class GameEngine {
   private callbacks: EngineCallbacks;
   private nextAntId = 1;
   private jamAccum = 0;
+  private jamTriggeredSound = false;
   private winAccum = 0;
   private canvasWidth = 390;
   private canvasHeight = 680;
@@ -90,7 +91,7 @@ export class GameEngine {
 
   public loadLevel(levelNumber: number, silent = false): void {
     this.level = createLevel(levelNumber);
-    this.maxSlots = 5;
+    this.maxSlots = 3;
     this.extraSlotUsed = false;
     this.activeBooster = null;
     this.phase = 'playing';
@@ -100,6 +101,7 @@ export class GameEngine {
     this.clawAnim = null;
     this.vacuumAnim = null;
     this.jamAccum = 0;
+    this.jamTriggeredSound = false;
     this.winAccum = 0;
     this.highlightKeyColor = null;
     this.highlightKeyTimer = 0;
@@ -129,6 +131,12 @@ export class GameEngine {
     return this.highlightKeyTimer > 0 ? this.highlightKeyColor : null;
   }
 
+  /** Returns 0..1 progress during auto-restart jam flash animation */
+  public getJamProgress(): number {
+    if (this.jamAccum <= 0.14) return 0;
+    return Math.min(1, (this.jamAccum - 0.14) / 0.64);
+  }
+
   public getRemainingPixelCount(): number {
     let count = 0;
     for (let r = 0; r < this.level.rows; r++) {
@@ -153,21 +161,21 @@ export class GameEngine {
     const W = this.canvasWidth;
     const H = this.canvasHeight;
 
-    // Proportions faithfully matched to the real Colony Flow! vertical hierarchy:
-    // Board Frame (~49% height) -> Nest Hole (~8%) -> 5 Waiting Slots (~11%) -> Bottom Tray (~32%)
-    const padX = Math.max(14, Math.min(28, W * 0.055));
+    // Larger, sharper pixel-art board frame (~56% height, tight margins)
+    // followed by Nest Hole -> 3 (or 4) Waiting Slots -> Bottom Tray
+    const padX = Math.max(8, Math.min(18, W * 0.03));
     const maxFrameW = W - padX * 2;
-    const maxFrameH = H * 0.50;
+    const maxFrameH = H * 0.565;
     const frameSize = Math.floor(Math.min(maxFrameW, maxFrameH));
     const frameX = Math.round((W - frameSize) / 2);
-    const frameY = Math.round(Math.max(8, H * 0.015));
+    const frameY = Math.round(Math.max(4, H * 0.008));
 
-    const rimThickness = Math.max(12, Math.round(frameSize * 0.052));
+    const rimThickness = Math.max(10, Math.round(frameSize * 0.044));
     const boardX = frameX + rimThickness;
     const boardY = frameY + rimThickness;
     const boardSize = frameSize - rimThickness * 2;
 
-    const innerPad = Math.max(8, Math.round(boardSize * 0.04));
+    const innerPad = Math.max(4, Math.round(boardSize * 0.02));
     const usable = boardSize - innerPad * 2;
     const maxDim = Math.max(this.level.rows, this.level.cols);
     const cellSize = Math.floor(usable / maxDim);
@@ -177,30 +185,30 @@ export class GameEngine {
     const gridOffsetY = Math.round(boardY + (boardSize - gridH) / 2);
 
     // Ant nest hole centered directly beneath the board frame
-    const nestRx = Math.round(Math.max(18, Math.min(28, frameSize * 0.075)));
-    const nestRy = Math.round(nestRx * 0.44);
+    const nestRx = Math.round(Math.max(16, Math.min(25, frameSize * 0.064)));
+    const nestRy = Math.round(nestRx * 0.42);
     const nestX = Math.round(W / 2);
-    const nestY = Math.round(frameY + frameSize + Math.max(20, H * 0.042));
+    const nestY = Math.round(frameY + frameSize + Math.max(14, H * 0.028));
 
-    // Waiting slots row (5 or 6 equal rounded squares)
-    const slotGap = Math.max(6, Math.min(11, Math.round(W * 0.02)));
-    const maxSlotRowW = Math.min(W - padX * 2, frameSize * 1.04);
+    // Waiting slots row (3 default, 4 with Extra Slot booster)
+    const slotGap = Math.max(10, Math.min(16, Math.round(W * 0.032)));
+    const maxSlotRowW = Math.min(W - padX * 2, frameSize * 0.94);
     const rawSlotSize = Math.floor((maxSlotRowW - slotGap * (this.maxSlots - 1)) / this.maxSlots);
-    const slotSize = Math.max(40, Math.min(62, rawSlotSize));
+    const slotSize = Math.max(44, Math.min(58, rawSlotSize, Math.floor(H * 0.088)));
     const totalSlotRowW = slotSize * this.maxSlots + slotGap * (this.maxSlots - 1);
     const slotStartX = Math.round((W - totalSlotRowW) / 2);
-    const slotY = Math.round(nestY + nestRy + Math.max(18, H * 0.038));
+    const slotY = Math.round(nestY + nestRy + Math.max(12, H * 0.024));
 
     // Bottom Tray (3 or 4 columns of stacked boxes)
     const trayCols = this.level.trayColumns.length;
     const trayGapX = Math.max(10, Math.min(16, Math.round(W * 0.03)));
-    const trayGapY = Math.max(8, Math.min(13, Math.round(H * 0.014)));
-    const trayY = Math.round(slotY + slotSize + Math.max(14, H * 0.024));
-    const availTrayH = Math.max(96, H - trayY - 8);
-    const maxTrayW = Math.min(W - padX * 2, frameSize * 0.92);
+    const trayGapY = Math.max(7, Math.min(12, Math.round(H * 0.012)));
+    const trayY = Math.round(slotY + slotSize + Math.max(12, H * 0.02));
+    const availTrayH = Math.max(90, H - trayY - 6);
+    const maxTrayW = Math.min(W - padX * 2, frameSize * 0.94);
     const boxWFromCols = Math.floor((maxTrayW - trayGapX * (trayCols - 1)) / trayCols);
-    const boxWFromH = Math.floor((availTrayH - trayGapY * 2) / 2.65);
-    const trayBoxSize = Math.max(42, Math.min(64, slotSize + 2, boxWFromCols, boxWFromH));
+    const boxWFromH = Math.floor((availTrayH - trayGapY * 2) / 2.55);
+    const trayBoxSize = Math.max(42, Math.min(60, slotSize + 2, boxWFromCols, boxWFromH));
 
     const totalTrayW = trayBoxSize * trayCols + trayGapX * (trayCols - 1);
     const trayStartX = Math.round((W - totalTrayW) / 2);
@@ -399,9 +407,6 @@ export class GameEngine {
       if (check.reason === 'locked' && check.lockedKey) {
         this.highlightKeyColor = check.lockedKey;
         this.highlightKeyTimer = 2.0;
-        this.callbacks.onToast(`Collect the ${PALETTE[check.lockedKey].name} Key on the board first!`);
-      } else if (check.reason === 'noSlots') {
-        this.callbacks.onToast('Not enough open waiting slots!');
       }
       return;
     }
@@ -453,6 +458,7 @@ export class GameEngine {
     this.syncBoxTargets(false);
     this.revealFrontMysteryBoxes(true);
     this.jamAccum = 0;
+    this.jamTriggeredSound = false;
     this.callbacks.onStateChange();
   }
 
@@ -508,25 +514,24 @@ export class GameEngine {
     if (this.phase !== 'playing') return false;
 
     if (type === 'extraSlot') {
-      if (this.extraSlotUsed || this.maxSlots >= 6) {
-        this.callbacks.onToast('Extra slot is already active for this level!');
+      if (this.extraSlotUsed || this.maxSlots >= 4) {
         this.audio.playBump();
         return false;
       }
       this.extraSlotUsed = true;
-      this.maxSlots = 6;
-      this.slots.push({ index: 5, box: null });
+      this.maxSlots = 4;
+      this.slots.push({ index: 3, box: null });
       this.recomputeLayout(this.canvasWidth, this.canvasHeight, false);
       this.audio.playBooster('extraSlot');
-      const s5 = this.slots[5];
+      const sNew = this.slots[3];
       this.spawnBurst(
-        this.layout.slotStartX + s5.index * (this.layout.slotSize + this.layout.slotGap) + this.layout.slotSize / 2,
+        this.layout.slotStartX + sNew.index * (this.layout.slotSize + this.layout.slotGap) + this.layout.slotSize / 2,
         this.layout.slotY + this.layout.slotSize / 2,
         '#46D156',
         18
       );
       this.jamAccum = 0;
-      this.callbacks.onToast('+1 Extra Waiting Slot unlocked!');
+      this.jamTriggeredSound = false;
       this.callbacks.onStateChange();
       return true;
     }
@@ -538,23 +543,16 @@ export class GameEngine {
     if (type === 'claw') {
       const hasOccupied = this.slots.some((s) => s.box !== null && !s.box.vanishing);
       if (!hasOccupied) {
-        this.callbacks.onToast('No boxes in waiting slots to pick up!');
         this.audio.playBump();
         return false;
       }
       this.activeBooster = this.activeBooster === 'claw' ? null : 'claw';
-      if (this.activeBooster === 'claw') {
-        this.callbacks.onToast('Tap a waiting slot box to lift it back to the tray!');
-      }
       this.callbacks.onStateChange();
       return false; // Consumed upon actual slot selection
     }
 
     if (type === 'vacuum') {
       this.activeBooster = this.activeBooster === 'vacuum' ? null : 'vacuum';
-      if (this.activeBooster === 'vacuum') {
-        this.callbacks.onToast('Tap any color on the board or tray to vacuum it clean!');
-      }
       this.callbacks.onStateChange();
       return false; // Consumed upon actual color selection
     }
@@ -596,7 +594,6 @@ export class GameEngine {
     }
 
     if (movableBoxes.length < 2) {
-      this.callbacks.onToast('Not enough loose boxes to shuffle!');
       this.audio.playBump();
       return false;
     }
@@ -623,7 +620,8 @@ export class GameEngine {
     this.revealFrontMysteryBoxes(true);
     this.audio.playBooster('shuffle');
     this.spawnBurst(this.layout.width / 2, this.layout.trayY + this.layout.trayBoxSize, '#48D7FA', 22);
-    this.callbacks.onToast('Tray shuffled — ready colors brought forward!');
+    this.jamAccum = 0;
+    this.jamTriggeredSound = false;
     this.callbacks.onStateChange();
     return true;
   }
@@ -681,6 +679,7 @@ export class GameEngine {
         this.pendingBoosterConsumeCb?.('claw');
         this.syncBoxTargets(false);
         this.jamAccum = 0;
+        this.jamTriggeredSound = false;
         this.callbacks.onStateChange();
         return;
       }
@@ -806,7 +805,7 @@ export class GameEngine {
     this.syncBoxTargets(false);
     this.revealFrontMysteryBoxes(true);
     this.jamAccum = 0;
-    this.callbacks.onToast(`Vacuumed all ${PALETTE[color].name} blocks!`);
+    this.jamTriggeredSound = false;
     this.callbacks.onStateChange();
   }
 
@@ -955,7 +954,7 @@ export class GameEngine {
 
   private dispatchAnts(field: OpenSpaceField): void {
     const now = performance.now();
-    const spawnIntervalMs = this.speedMultiplier === 2 ? 68 : 132;
+    const spawnIntervalMs = this.speedMultiplier === 2 ? 42 : 84;
     const L = this.layout;
 
     for (let s = 0; s < this.slots.length; s++) {
@@ -1044,7 +1043,7 @@ export class GameEngine {
     slotIndex: number
   ): { cell: GridCell; approachPr: number; approachPc: number; dist: number } | null {
     let best: { cell: GridCell; approachPr: number; approachPc: number; dist: number; score: number } | null = null;
-    const preferRight = slotIndex >= 2;
+    const preferRight = slotIndex >= Math.floor(this.maxSlots / 2);
 
     for (let r = 0; r < this.level.rows; r++) {
       for (let c = 0; c < this.level.cols; c++) {
@@ -1067,14 +1066,14 @@ export class GameEngine {
   }
 
   private updateAnts(simDt: number): void {
-    const baseSpeed = Math.max(210, this.layout.frameSize * 0.85);
+    const baseSpeed = Math.max(255, this.layout.frameSize * 1.02);
     const L = this.layout;
 
     for (let i = this.ants.length - 1; i >= 0; i--) {
       const ant = this.ants[i];
-      const speed = ant.phase === 'toNest' ? baseSpeed * 0.94 : baseSpeed * 1.05;
+      const speed = ant.phase === 'toNest' ? baseSpeed * 0.96 : baseSpeed * 1.08;
       let moveLeft = speed * simDt;
-      ant.legPhase += simDt * 24;
+      ant.legPhase += simDt * 26;
 
       while (moveLeft > 0 && ant.waypointIndex < ant.waypoints.length) {
         const wp = ant.waypoints[ant.waypointIndex];
@@ -1200,7 +1199,6 @@ export class GameEngine {
                 PALETTE[fk.color].topLight,
                 18
               );
-              this.callbacks.onToast(`${PALETTE[fk.color].name} padlock unlocked!`);
             }
           }
         }
@@ -1244,7 +1242,18 @@ export class GameEngine {
     if (completedAny) {
       this.audio.playBoxComplete();
       this.jamAccum = 0;
+      this.jamTriggeredSound = false;
     }
+  }
+
+  private hasAnyLegalTrayMove(): boolean {
+    for (let c = 0; c < this.level.trayColumns.length; c++) {
+      if (this.level.trayColumns[c].length === 0) continue;
+      if (this.canPullTrayBox(c, 0).ok) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private checkEndConditions(dt: number, field: OpenSpaceField): void {
@@ -1269,14 +1278,17 @@ export class GameEngine {
       return;
     }
 
-    // Loss (Jam) check: all waiting slots full, no ants or keys in flight, no vanishing boxes,
-    // and NONE of the boxes in the waiting slots have a reachable matching pixel!
-    const freeSlots = this.slots.filter((s) => s.box === null).length;
+    // Deadlock check: covers BOTH all-slots-full jams AND partial-slot deadlocks
+    // where every exposed tray action requires more slots than open or is padlocked!
     const anyVanishing = this.slots.some((s) => s.box?.vanishing);
+    const anyBoxMovingToSlot = this.slots.some(
+      (s) => s.box && Math.hypot(s.box.x - s.box.targetX, s.box.y - s.box.targetY) > 12
+    );
 
     if (
-      freeSlots === 0 &&
+      this.activeBooster === null &&
       !anyVanishing &&
+      !anyBoxMovingToSlot &&
       this.ants.length === 0 &&
       this.flyingKeys.length === 0 &&
       !this.clawAnim &&
@@ -1293,18 +1305,26 @@ export class GameEngine {
         }
       }
 
-      if (!anyReachable) {
+      if (!anyReachable && !this.hasAnyLegalTrayMove()) {
         this.jamAccum += dt;
-        if (this.jamAccum >= 0.85) {
-          this.phase = 'lost';
+        if (this.jamAccum >= 0.16 && !this.jamTriggeredSound) {
+          this.jamTriggeredSound = true;
           this.audio.playLose();
-          this.callbacks.onLose(this.level.blueprint.level);
+          for (const s of this.slots) {
+            if (s.box) s.box.shake = 1;
+          }
+        }
+        if (this.jamAccum >= 0.78) {
+          // Auto-start over immediately — zero blocking loss modal!
+          this.loadLevel(this.level.blueprint.level);
         }
       } else {
         this.jamAccum = 0;
+        this.jamTriggeredSound = false;
       }
     } else {
       this.jamAccum = 0;
+      this.jamTriggeredSound = false;
     }
   }
 

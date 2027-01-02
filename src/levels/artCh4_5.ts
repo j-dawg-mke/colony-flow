@@ -3,18 +3,18 @@ import { paint } from './pixelPainter.ts';
 
 /**
  * Levels 101-150:
- * - Chapter 4: Grand Architect (Lv.101-125, 18x18 intricate murals, burials 3-4, deep keys & chains)
- * - Chapter 5: Legend of the Nest (Lv.126-150, 18x18 grand puzzles, maximum tactical tension, finale Lv.150!)
+ * - Chapter 4: Grand Architect (Lv.101-125, 24x24 intricate murals, burials 4, deep keys & chains)
+ * - Chapter 5: Legend of the Nest (Lv.126-150, 26x26 grand puzzles, maximum tactical tension, finale Lv.150!)
  */
 export const LEVELS_101_TO_150: LevelBlueprint[] = [
-  // ==================== CHAPTER 4: GRAND ARCHITECT (101-125, 18x18) ====================
+  // ==================== CHAPTER 4: GRAND ARCHITECT (101-125, 24x24) ====================
   {
     level: 101,
     title: 'Koi Pond',
     theme: 'Nature',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 3, linkedPairs: 3, mysteryTray: 3, chunkScale: 0.9 },
+    mechanics: { burialLevel: 4, linkedPairs: 3, mysteryTray: 3, chunkScale: 0.9 },
     art: paint(18, 'B', (p) => {
       p.ellipse(4, 4, 2.5, 2.2, 'G');
       p.ellipse(14, 14, 2.6, 2.2, 'E');
@@ -26,7 +26,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(12, 7, 1.8, 1.2, 'R');
       p.rect(11, 2, 13, 4, 'O');
       p.outline('D');
-    }),
+    }, 24),
   },
   {
     level: 102,
@@ -34,7 +34,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Animals',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 3, linkedPairs: 3, keys: 2, keyDepth: 0.45 },
+    mechanics: { burialLevel: 4, linkedPairs: 3, keys: 2, keyDepth: 0.45 },
     art: paint(18, 'R', (p) => {
       p.symRect(2, 4, 4, 6, 'W');
       p.sym(3, 5, 'P');
@@ -47,7 +47,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(12, 7, 15, 10, 'Y');
       p.rect(6, 13, 11, 15, 'W');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 103,
@@ -55,7 +55,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Space',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 3, linkedPairs: 3, mysteryBoard: true, mysteryTray: 3 },
+    mechanics: { burialLevel: 4, linkedPairs: 3, mysteryBoard: true, mysteryTray: 3 },
     art: paint(18, 'D', (p) => {
       p.set(2, 2, 'Y', false).set(3, 14, 'Y', false).set(5, 15, 'W', false).set(12, 2, 'W', false);
       p.line(3, 4, 9, 13, 'W');
@@ -66,7 +66,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.line(9, 9, 15, 13, 'N');
       p.line(9, 9, 16, 9, 'N');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 104,
@@ -74,7 +74,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Seasonal',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 3, linkedPairs: 4, mysteryTray: 3 },
+    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryTray: 3 },
     art: paint(18, 'D', (p) => {
       p.rect(1, 8, 2, 9, 'Y');
       p.rect(3, 6, 4, 11, 'K');
@@ -84,7 +84,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(13, 6, 14, 11, 'K');
       p.rect(15, 7, 16, 10, 'Y');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 105,
@@ -103,7 +103,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(10, 7, 12, 10, 'Y');
       p.set(11, 8, 'K').set(11, 9, 'K');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 106,
@@ -111,7 +111,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Ocean',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 3, linkedPairs: 3, mysteryBoard: true },
+    mechanics: { burialLevel: 4, linkedPairs: 3, mysteryBoard: true },
     art: paint(18, 'B', (p) => {
       p.bgBand(14, 17, 'T');
       p.rect(11, 2, 14, 4, 'G').rect(10, 13, 14, 15, 'P');
@@ -122,7 +122,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(8, 8, 11, 10, 'Y');
       p.ring(13, 9, 2.5, 2.2, 1.0, 1.0, 'O');
       p.outline('A');
-    }),
+    }, 24),
   },
   {
     level: 107,
@@ -130,7 +130,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Food',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 3, linkedPairs: 3, mysteryTray: 4 },
+    mechanics: { burialLevel: 4, linkedPairs: 3, mysteryTray: 4 },
     art: paint(18, 'L', (p) => {
       p.ellipse(9.5, 8.5, 6.8, 5.2, 'W');
       p.ellipse(9, 8.5, 5.6, 3.6, 'O');
@@ -139,7 +139,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(11, 12, 13, 14, 'N');
       p.line(6, 7, 10, 6, 'N').line(6, 10, 10, 11, 'N');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 108,
@@ -156,7 +156,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.invTri(9, 15, 8.5, 5, 'W');
       p.invTri(10, 14, 8.5, 3, 'P');
       p.outline('D');
-    }),
+    }, 24),
   },
   {
     level: 109,
@@ -177,7 +177,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(13, 9, 1.6, 1.6, 'Y');
       p.ellipse(13, 13, 1.6, 1.6, 'Y');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 110,
@@ -185,7 +185,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Buildings',
     tier: 'super',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedChainSize: 4, linkedPairs: 3, keys: 3, keyDepth: 0.48, mysteryBoard: true, chunkScale: 0.85 },
+    mechanics: { burialLevel: 4, linkedChainSize: 3, linkedPairs: 3, keys: 3, keyDepth: 0.48, mysteryBoard: true, chunkScale: 0.85 },
     art: paint(18, 'O', (p) => {
       p.bgBand(0, 5, 'P');
       p.bgBand(15, 17, 'E');
@@ -197,7 +197,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(13, 4, 15, 13, 'R');
       p.rect(13, 7, 15, 10, 'Y');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 111,
@@ -215,7 +215,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(9, 11, 2.2, 2.2, 'M');
       p.set(7, 11, 'R').set(8, 12, 'Y');
       p.outline('D');
-    }),
+    }, 24),
   },
   {
     level: 112,
@@ -232,7 +232,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.set(9, 4, 'K').set(10, 2, 'K').set(11, 5, 'P');
       p.set(6, 8, 'R').set(6, 11, 'Y').set(8, 13, 'G');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 113,
@@ -247,7 +247,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.line(5, 13, 13, 4, 'O');
       p.set(5, 6, 'W').set(5, 11, 'W').set(9, 3, 'W').set(9, 14, 'W').set(12, 8, 'W');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 114,
@@ -264,7 +264,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.line(12, 1, 5, 16, 'C');
       p.line(13, 2, 6, 16, 'W');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 115,
@@ -281,7 +281,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.set(6, 8, 'Y').set(6, 9, 'Y');
       p.rect(12, 8, 16, 9, 'N');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 116,
@@ -299,7 +299,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(7, 11, 9, 13, 'C');
       p.ellipse(11.5, 12, 1.2, 1.2, 'W');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 117,
@@ -317,7 +317,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(12, 4, 15, 13, 'R');
       p.rect(13, 6, 14, 11, 'Y');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 118,
@@ -334,7 +334,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(10.5, 11, 2.6, 2.4, 'W');
       p.set(9, 10, 'G').set(9, 11, 'G');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 119,
@@ -352,7 +352,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.diamond(9.5, 8.5, 3, 'G');
       p.diamond(9.5, 8.5, 1, 'Y');
       p.outline('D');
-    }),
+    }, 24),
   },
   {
     level: 120,
@@ -360,7 +360,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Retro',
     tier: 'super',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedChainSize: 4, linkedPairs: 3, keys: 3, keyDepth: 0.5, mysteryTray: 3, chunkScale: 0.85 },
+    mechanics: { burialLevel: 4, linkedChainSize: 3, linkedPairs: 3, keys: 3, keyDepth: 0.5, mysteryTray: 3, chunkScale: 0.85 },
     art: paint(18, 'D', (p) => {
       p.ellipse(8.5, 8.5, 5.8, 6.4, 'N');
       p.ellipse(9.5, 8.5, 4.2, 4.5, 'O');
@@ -370,7 +370,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ring(11.5, 8.5, 2.4, 2.0, 1.0, 0.8, 'Y');
       p.symRect(14, 6, 15, 7, 'Y');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 121,
@@ -388,7 +388,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(11, 7, 11, 10, 'Y');
       p.line(3, 14, 15, 3, 'T');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 122,
@@ -408,7 +408,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(11, 6, 14, 11, 'G');
       p.rect(12, 7, 13, 10, 'Y');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 123,
@@ -426,7 +426,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.tri(10, 13, 13.5, 1.4, 'Y');
       p.rect(13, 11, 14, 15, 'N');
       p.outline('K');
-    }),
+    }, 24),
   },
   {
     level: 124,
@@ -443,7 +443,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.set(9, 8, 'R').set(9, 9, 'R');
       p.set(3, 8, 'R').set(3, 9, 'G');
       p.outline('A');
-    }),
+    }, 24),
   },
   {
     level: 125,
@@ -462,17 +462,17 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(12, 8, 14, 9, 'Y');
       p.bgBand(15, 17, 'E');
       p.outline('K');
-    }),
+    }, 24),
   },
 
-  // ==================== CHAPTER 5: LEGEND OF THE NEST (126-150, 18x18) ====================
+  // ==================== CHAPTER 5: LEGEND OF THE NEST (126-150, 26x26) ====================
   {
     level: 126,
     title: 'Solar Eclipse',
     theme: 'Space',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryTray: 4, chunkScale: 0.85 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryTray: 4, chunkScale: 0.85 },
     art: paint(18, 'D', (p) => {
       p.diamond(8.5, 8.5, 8, 'O');
       p.ellipse(8.5, 8.5, 6.2, 6.2, 'Y');
@@ -480,7 +480,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(8.5, 8.5, 3.8, 3.8, 'K');
       p.set(6, 6, 'V').set(11, 11, 'V');
       p.outline('A');
-    }),
+    }, 26),
   },
   {
     level: 127,
@@ -488,7 +488,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Animals',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, keys: 2, keyDepth: 0.5, mysteryBoard: true },
+    mechanics: { burialLevel: 5, linkedPairs: 4, keys: 2, keyDepth: 0.5, mysteryBoard: true },
     art: paint(18, 'E', (p) => {
       p.ring(8.5, 8.5, 7.2, 7.2, 5.8, 5.8, 'C');
       p.ellipse(8.5, 8.5, 5.5, 5.5, 'B');
@@ -497,7 +497,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(11, 9, 3.8, 2.4, 'Y');
       p.ellipse(11, 9, 2.0, 1.2, 'O');
       p.outline('D');
-    }),
+    }, 26),
   },
   {
     level: 128,
@@ -505,7 +505,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Ocean',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryTray: 4 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryTray: 4 },
     art: paint(18, 'C', (p) => {
       p.bgBand(14, 17, 'T');
       p.ring(13, 8.5, 7.2, 8.5, 4.2, 5.5, 'P');
@@ -515,7 +515,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.set(10, 7, 'K');
       p.rect(11, 2, 14, 3, 'G').rect(11, 14, 14, 15, 'V');
       p.outline('D');
-    }),
+    }, 26),
   },
   {
     level: 129,
@@ -523,7 +523,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Art',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryBoard: true, keys: 2, keyDepth: 0.52 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryBoard: true, keys: 2, keyDepth: 0.52 },
     art: paint(18, 'K', (p) => {
       p.border('B', 1);
       p.diamond(8.5, 8.5, 7, 'V');
@@ -532,7 +532,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(8.5, 8.5, 2.2, 2.2, 'Y');
       p.sym(3, 3, 'C').sym(14, 3, 'G');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 130,
@@ -540,7 +540,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Adventure',
     tier: 'super',
     trayCols: 4,
-    mechanics: { burialLevel: 5, linkedChainSize: 4, linkedPairs: 3, keys: 3, keyDepth: 0.52, mysteryBoard: true, chunkScale: 0.82 },
+    mechanics: { burialLevel: 5, linkedChainSize: 3, linkedPairs: 3, keys: 3, keyDepth: 0.52, mysteryBoard: true, chunkScale: 0.82 },
     art: paint(18, 'D', (p) => {
       p.ring(8.5, 8.5, 7.2, 7.2, 5.8, 5.8, 'Y');
       p.ellipse(8.5, 8.5, 5.6, 5.6, 'B');
@@ -549,7 +549,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.diamond(8.5, 8.5, 3, 'R');
       p.diamond(8.5, 8.5, 1, 'Y');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 131,
@@ -557,7 +557,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Treasure',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, keys: 2, keyDepth: 0.52 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, keys: 2, keyDepth: 0.52 },
     art: paint(18, 'T', (p) => {
       p.ellipse(3.5, 8.5, 2.2, 2.0, 'R');
       p.symRect(4, 2, 11, 4, 'C');
@@ -566,7 +566,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(7, 8, 14, 9, 'D');
       p.ellipse(8, 8.5, 1.4, 1.4, 'C');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 132,
@@ -574,7 +574,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Buildings',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryTray: 4 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryTray: 4 },
     art: paint(18, 'D', (p) => {
       p.ellipse(5, 13, 3.2, 3.2, 'Y', false);
       p.bgBand(14, 17, 'B');
@@ -584,7 +584,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(12, 4, 14, 11, 'N');
       p.rect(12, 6, 14, 9, 'O');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 133,
@@ -592,7 +592,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Travel',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryBoard: true },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryBoard: true },
     art: paint(18, 'C', (p) => {
       p.bgBand(15, 17, 'G');
       p.ring(7.5, 8.5, 6.2, 6.2, 4.8, 4.8, 'W');
@@ -601,7 +601,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.set(2, 8, 'R').set(2, 9, 'R').set(7, 2, 'P').set(7, 15, 'P').set(13, 8, 'O').set(4, 4, 'V').set(4, 13, 'G');
       p.ellipse(7.5, 8.5, 1.6, 1.6, 'R');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 134,
@@ -609,7 +609,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Nature',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryTray: 4 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryTray: 4 },
     art: paint(18, 'D', (p) => {
       p.bgBand(1, 3, 'M');
       p.bgBand(3, 5, 'C');
@@ -620,7 +620,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.tri(5, 9, 12, 2.5, 'W');
       p.bgBand(15, 17, 'E');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 135,
@@ -639,7 +639,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(11.5, 8.5, 2.6, 2.2, 'Y');
       p.symRect(14, 5, 16, 7, 'N');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 136,
@@ -647,7 +647,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Animals',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryTray: 4 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryTray: 4 },
     art: paint(18, 'L', (p) => {
       p.symRect(2, 2, 6, 6, 'C');
       p.symRect(3, 3, 5, 5, 'W');
@@ -656,7 +656,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(6, 10, 14, 11, 'K');
       p.set(9, 4, 'W').set(9, 13, 'R');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 137,
@@ -664,7 +664,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Buildings',
     tier: 'normal',
     trayCols: 4,
-    mechanics: { burialLevel: 4, linkedPairs: 4, mysteryBoard: true, keys: 2, keyDepth: 0.52 },
+    mechanics: { burialLevel: 5, linkedPairs: 4, mysteryBoard: true, keys: 2, keyDepth: 0.52 },
     art: paint(18, 'D', (p) => {
       p.ellipse(3, 14, 2.2, 2.2, 'Y', false);
       p.tri(1, 5, 8.5, 4, 'V');
@@ -675,7 +675,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(11, 7, 14, 10, 'N');
       p.bgBand(15, 17, 'E');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 138,
@@ -693,7 +693,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(12, 1, 16, 16, 'N');
       p.rect(13, 3, 15, 14, 'T');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 139,
@@ -709,7 +709,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.diamond(8.5, 8.5, 2, 'P');
       p.set(8, 8, 'Y').set(9, 9, 'Y');
       p.outline('D');
-    }),
+    }, 26),
   },
   {
     level: 140,
@@ -717,7 +717,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Ocean',
     tier: 'super',
     trayCols: 4,
-    mechanics: { burialLevel: 5, linkedChainSize: 4, linkedPairs: 4, keys: 3, keyDepth: 0.55, mysteryBoard: true, chunkScale: 0.8 },
+    mechanics: { burialLevel: 5, linkedChainSize: 3, linkedPairs: 4, keys: 3, keyDepth: 0.55, mysteryBoard: true, chunkScale: 0.8 },
     art: paint(18, 'D', (p) => {
       p.bgBand(12, 17, 'B');
       p.rect(2, 8, 9, 8, 'N');
@@ -728,7 +728,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.line(11, 3, 15, 1, 'R').line(11, 14, 15, 16, 'R');
       p.line(12, 4, 16, 5, 'P').line(12, 13, 16, 12, 'P');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 141,
@@ -745,7 +745,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(10, 7, 15, 10, 'N');
       p.rect(12, 8, 15, 9, 'Y');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 142,
@@ -763,7 +763,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(10, 3, 13, 14, 'W');
       p.rect(10, 5, 11, 5, 'K').rect(10, 8, 11, 8, 'K').rect(10, 11, 11, 11, 'K');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 143,
@@ -781,7 +781,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.ellipse(10, 8.5, 2.0, 2.0, 'Y');
       p.rect(12, 3, 14, 14, 'G');
       p.outline('A');
-    }),
+    }, 26),
   },
   {
     level: 144,
@@ -799,7 +799,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(6, 13, 10, 15, 'V');
       p.rect(4, 13, 6, 16, 'P');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 145,
@@ -807,7 +807,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Treasure',
     tier: 'hard',
     trayCols: 4,
-    mechanics: { burialLevel: 5, linkedChainSize: 4, linkedPairs: 4, keys: 3, keyDepth: 0.55, mysteryTray: 4, chunkScale: 0.8 },
+    mechanics: { burialLevel: 5, linkedChainSize: 3, linkedPairs: 4, keys: 3, keyDepth: 0.55, mysteryTray: 4, chunkScale: 0.8 },
     art: paint(18, 'A', (p) => {
       p.rect(11, 2, 15, 15, 'K');
       p.rect(5, 2, 11, 4, 'K').rect(3, 7, 11, 10, 'K').rect(5, 13, 11, 15, 'K');
@@ -816,7 +816,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.set(10, 5, 'G').set(10, 8, 'P').set(10, 9, 'P').set(10, 12, 'G');
       p.rect(13, 4, 14, 13, 'O');
       p.outline('Y');
-    }),
+    }, 26),
   },
   {
     level: 146,
@@ -833,7 +833,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.diamond(9, 8.5, 1, 'W');
       p.rect(14, 3, 16, 14, 'K');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 147,
@@ -850,7 +850,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.diamond(8.5, 8.5, 2, 'W');
       p.set(8, 8, 'C').set(9, 9, 'C');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 148,
@@ -867,7 +867,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(7, 7, 10, 10, 'Y');
       p.rect(8, 8, 9, 9, 'R');
       p.outline('K');
-    }),
+    }, 26),
   },
   {
     level: 149,
@@ -875,7 +875,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     theme: 'Art',
     tier: 'hard',
     trayCols: 4,
-    mechanics: { burialLevel: 5, linkedChainSize: 4, linkedPairs: 4, keys: 3, keyDepth: 0.55, mysteryBoard: true, chunkScale: 0.8 },
+    mechanics: { burialLevel: 5, linkedChainSize: 3, linkedPairs: 4, keys: 3, keyDepth: 0.55, mysteryBoard: true, chunkScale: 0.8 },
     art: paint(18, 'D', (p) => {
       p.border('V', 1);
       p.diamond(8.5, 8.5, 7, 'B');
@@ -885,7 +885,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.diamond(8.5, 8.5, 2, 'Y');
       p.set(8, 8, 'W').set(9, 9, 'W');
       p.outline('K');
-    }),
+    }, 26),
   },
 
   // 150. GRAND FINALE: Golden Ant Queen! (Super Hard — all mechanics combined!)
@@ -897,7 +897,7 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
     trayCols: 4,
     mechanics: {
       burialLevel: 5,
-      linkedChainSize: 4,
+      linkedChainSize: 3,
       linkedPairs: 4,
       keys: 4,
       keyDepth: 0.55,
@@ -926,6 +926,6 @@ export const LEVELS_101_TO_150: LevelBlueprint[] = [
       p.rect(14, 6, 14, 11, 'Y');
       p.set(13, 8, 'R').set(13, 9, 'R');
       p.outline('K');
-    }),
+    }, 26),
   },
 ];

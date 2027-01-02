@@ -1,17 +1,30 @@
 /**
- * Automated verifier & difficulty analyzer for all 150 Colony Flow! levels.
+ * Automated 3-slot verifier & difficulty analyzer for all 150 Colony Flow! levels.
  * Proves:
  *  1) Exact color-count parity between pixel grid and tray boxes.
- *  2) Every single level (1..150) is solvable with 5 waiting slots and ZERO boosters
+ *  2) Every single level (1..150) is solvable with ONLY 3 waiting slots and ZERO boosters
  *     under full rules (BFS perimeter reachability, horizontal/vertical linked pipes,
  *     mystery board tiles, mystery tray boxes, and colored keys/padlocks).
- *  3) Measures tactical tension by testing whether a careless left-to-right tapper jams
- *     while a strategic planner wins cleanly!
+ *  3) Measures genuine difficulty by simulating careless tappers (LTR, RTL, and 10 seeded
+ *     random tappers per level) to verify high failure rates across ALL 5 chapters!
  */
 
 import { LEVEL_BLUEPRINTS, LEVEL_CHAPTERS } from '../src/levels/index.ts';
 import { buildLevel } from '../src/levels/generator.ts';
 import { computeOpenSpaceField, isCellExposed } from '../src/engine/pathfinding.ts';
+
+const SLOT_COUNT = 3;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function getExposedBoxes(trayColumns) {
   const seenLinks = new Set();
@@ -171,20 +184,24 @@ function applyAction(action, trayColumns, slots) {
   }
 }
 
-/** Tests if a careless player tapping right-to-left (or left-to-right) without planning wins or jams */
-function testCarelessTapper(level, reverse = false) {
+/** Tests careless tapper (left-to-right, right-to-left, or random) under 3-slot rules */
+function runTapper(level, mode, seed = 1) {
   const { rows, cols } = level;
   const cells = level.cells.map((row) => row.map((c) => (c ? { ...c } : null)));
   const trayColumns = level.trayColumns.map((col) => col.map((b) => ({ ...b })));
-  const slots = [null, null, null, null, null];
+  const slots = Array(SLOT_COUNT).fill(null);
+  const rng = mulberry32(seed);
 
-  for (let step = 0; step < 80; step++) {
+  for (let step = 0; step < 120; step++) {
     const rem = trayColumns.reduce((a, c) => a + c.length, 0);
     if (rem === 0 && slots.every((s) => s === null)) return true;
     const free = slots.filter((s) => s === null).length;
     const actions = getExposedBoxes(trayColumns).filter((a) => a.boxes.length <= free);
     if (actions.length === 0) return false;
-    const chosen = reverse ? actions[actions.length - 1] : actions[0];
+    let chosen;
+    if (mode === 'ltr') chosen = actions[0];
+    else if (mode === 'rtl') chosen = actions[actions.length - 1];
+    else chosen = actions[Math.floor(rng() * actions.length)];
     applyAction(chosen, trayColumns, slots);
     drainSlots(cells, rows, cols, slots, trayColumns);
   }
@@ -195,7 +212,7 @@ function solveLevel(level) {
   const { rows, cols } = level;
   const cells = level.cells.map((row) => row.map((c) => (c ? { ...c } : null)));
   const trayColumns = level.trayColumns.map((col) => col.map((b) => ({ ...b })));
-  const slots = [null, null, null, null, null];
+  const slots = Array(SLOT_COUNT).fill(null);
   const visited = new Set();
 
   function stateKey() {
@@ -208,7 +225,7 @@ function solveLevel(level) {
   }
 
   function search(depth, budget) {
-    if (budget.steps++ > 16000) return false;
+    if (budget.steps++ > 25000) return false;
 
     const remainingBoxes = trayColumns.reduce((acc, col) => acc + col.length, 0);
     const activeSlots = slots.filter(Boolean).length;
@@ -239,13 +256,13 @@ function solveLevel(level) {
       let score = 0;
       for (const b of a.boxes) {
         const exp = exposedCounts.get(b.color) ?? 0;
-        score += exp > 0 ? 120 + Math.min(exp, b.remaining) * 5 : -35;
+        score += exp > 0 ? 140 + Math.min(exp, b.remaining) * 5 : -45;
       }
       // Bonus if pulling this box uncovers a Row-1 box whose color IS currently exposed!
       for (const c of a.cols) {
         const behind = trayColumns[c][1];
         if (behind && !behind.lockedByKey && (exposedCounts.get(behind.color) ?? 0) > 0) {
-          score += 55;
+          score += 65;
         }
       }
       score += Math.max(...a.cols.map((c) => trayColumns[c].length)) * 2;
@@ -253,7 +270,7 @@ function solveLevel(level) {
     });
     scored.sort((a, b) => b.score - a.score);
 
-    for (const { action } of scored.slice(0, 5)) {
+    for (const { action } of scored.slice(0, 6)) {
       const snapCells = cells.map((row) => row.map((c) => (c ? { ...c } : null)));
       const snapTray = trayColumns.map((col) => col.map((b) => ({ ...b })));
       const snapSlots = slots.map((b) => (b ? { ...b } : null));
@@ -288,7 +305,17 @@ let allPass = true;
 const failures = [];
 const chapterStats = new Map();
 for (const ch of LEVEL_CHAPTERS) {
-  chapterStats.set(ch.id, { label: `${ch.label} ${ch.subtitle}`, total: 0, passed: 0, naiveJams: 0, avgBoxes: 0, avgPixels: 0 });
+  chapterStats.set(ch.id, {
+    label: `${ch.label} ${ch.subtitle}`,
+    total: 0,
+    passed: 0,
+    carelessFail: 0,
+    randFails: 0,
+    randRuns: 0,
+    avgBoxes: 0,
+    avgPixels: 0,
+    avgDim: 0,
+  });
 }
 
 for (const bp of LEVEL_BLUEPRINTS) {
@@ -309,9 +336,17 @@ for (const bp of LEVEL_BLUEPRINTS) {
   }
 
   const solvable = solveLevel(built);
-  const carelessRTL = testCarelessTapper(built, true);
-  const carelessLTR = testCarelessTapper(built, false);
-  const naiveJammed = !carelessRTL || !carelessLTR;
+  const carelessLTR = runTapper(built, 'ltr');
+  const carelessRTL = runTapper(built, 'rtl');
+  const carelessFailed = !carelessLTR || !carelessRTL;
+
+  let randFailedCount = 0;
+  const RAND_TRIALS = 10;
+  for (let t = 0; t < RAND_TRIALS; t++) {
+    if (!runTapper(built, 'rand', bp.level * 101 + t * 37)) {
+      randFailedCount++;
+    }
+  }
 
   const status = parityOk && solvable ? 'PASS' : 'FAIL';
   if (status === 'FAIL') {
@@ -324,30 +359,35 @@ for (const bp of LEVEL_BLUEPRINTS) {
     const st = chapterStats.get(ch.id);
     st.total++;
     if (status === 'PASS') st.passed++;
-    if (naiveJammed) st.naiveJams++;
+    if (carelessFailed) st.carelessFail++;
+    st.randFails += randFailedCount;
+    st.randRuns += RAND_TRIALS;
     st.avgBoxes += built.trayColumns.reduce((a, col) => a + col.length, 0);
     st.avgPixels += built.totalPixels;
+    st.avgDim += built.rows;
   }
 
-  if (status === 'FAIL' || bp.level % 10 === 0 || bp.level === 1 || bp.level === 51) {
+  if (status === 'FAIL' || bp.level % 10 === 0 || bp.level <= 5 || bp.level === 51) {
     console.log(
-      `Lv.${String(bp.level).padStart(3, ' ')} [${bp.tier.padEnd(6, ' ')}] ${bp.title.padEnd(18, ' ')} | px=${String(built.totalPixels).padStart(3, ' ')} | boxes=${String(built.trayColumns.reduce((a, c) => a + c.length, 0)).padStart(2, ' ')} | trap=${naiveJammed ? 'YES' : 'no '} | ${status}`
+      `Lv.${String(bp.level).padStart(3, ' ')} [${bp.tier.padEnd(6, ' ')}] ${bp.title.padEnd(18, ' ')} | ${built.rows}x${built.cols} | px=${String(built.totalPixels).padStart(3, ' ')} | bx=${String(built.trayColumns.reduce((a, c) => a + c.length, 0)).padStart(2, ' ')} | randFail=${String(randFailedCount).padStart(2, ' ')}/10 | ${status}`
     );
   }
 }
 
-console.log('\n--- CHAPTER SUMMARY ---');
+console.log('\n--- 3-SLOT CHAPTER SUMMARY ---');
 for (const st of chapterStats.values()) {
   const avgPx = Math.round(st.avgPixels / st.total);
   const avgBx = (st.avgBoxes / st.total).toFixed(1);
-  const trapPct = Math.round((st.naiveJams / st.total) * 100);
+  const avgD = Math.round(st.avgDim / st.total);
+  const carelessPct = Math.round((st.carelessFail / st.total) * 100);
+  const randPct = Math.round((st.randFails / st.randRuns) * 100);
   console.log(
-    `${st.label.padEnd(28, ' ')} | ${st.passed}/${st.total} PASS | avgPixels=${avgPx} | avgBoxes=${avgBx} | naiveJamRate=${trapPct}%`
+    `${st.label.padEnd(28, ' ')} | ${st.passed}/${st.total} PASS | ${avgD}x${avgD} | px=${avgPx} | bx=${avgBx} | carelessFail=${carelessPct}% | randomFail=${randPct}%`
   );
 }
 
 if (!allPass) {
-  console.error('\nFAILED LEVELS:\n' + failures.join('\n'));
+  console.error(`\nFAILED LEVELS (${failures.length}):\n` + failures.join('\n'));
   process.exit(1);
 }
-console.log(`\nALL ${LEVEL_BLUEPRINTS.length} LEVELS VERIFIED 100% PARITY-CLEAN & SOLVABLE WITHOUT BOOSTERS!`);
+console.log(`\nALL ${LEVEL_BLUEPRINTS.length} LEVELS VERIFIED 100% PARITY-CLEAN & SOLVABLE WITH 3 SLOTS AND ZERO BOOSTERS!`);

@@ -24,7 +24,6 @@ const btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
 const boosterBanner = document.getElementById('booster-banner') as HTMLDivElement;
 const boosterBannerText = document.getElementById('booster-banner-text') as HTMLSpanElement;
 const btnCancelBooster = document.getElementById('btn-cancel-booster') as HTMLButtonElement;
-const toastEl = document.getElementById('toast') as HTMLDivElement;
 
 const modalPause = document.getElementById('modal-pause') as HTMLDivElement;
 const pauseLevelMeta = document.getElementById('pause-level-meta') as HTMLParagraphElement;
@@ -52,11 +51,6 @@ const winUnlockNote = document.getElementById('win-unlock-note') as HTMLParagrap
 const btnNextLevel = document.getElementById('btn-next-level') as HTMLButtonElement;
 const btnWinReplay = document.getElementById('btn-win-replay') as HTMLButtonElement;
 
-const modalLose = document.getElementById('modal-lose') as HTMLDivElement;
-const btnLoseExtraSlot = document.getElementById('btn-lose-extra-slot') as HTMLButtonElement;
-const btnLoseClaw = document.getElementById('btn-lose-claw') as HTMLButtonElement;
-const btnLoseRestart = document.getElementById('btn-lose-restart') as HTMLButtonElement;
-
 const boosterButtons: Record<BoosterType, HTMLButtonElement> = {
   extraSlot: document.getElementById('booster-extraSlot') as HTMLButtonElement,
   shuffle: document.getElementById('booster-shuffle') as HTMLButtonElement,
@@ -68,23 +62,10 @@ let save: SaveData = loadSave();
 const audio = new ColonyAudio();
 audio.configure(save.settings.sfx, save.settings.music, save.settings.haptics);
 
-let toastTimer: number | null = null;
-function showToast(msg: string, durationMs = 2400): void {
-  toastEl.textContent = msg;
-  toastEl.classList.remove('hidden');
-  if (toastTimer !== null) window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
-    toastEl.classList.add('hidden');
-    toastTimer = null;
-  }, durationMs);
-}
-
 const renderer = new GameRenderer(ctx);
 const engine = new GameEngine(audio, {
   onStateChange: () => syncHud(),
   onWin: (level, title, coinsEarned) => handleWin(level, title, coinsEarned),
-  onLose: () => handleLose(),
-  onToast: (msg) => showToast(msg),
 });
 
 engine.setBoosterConsumeHandler((type) => {
@@ -114,26 +95,7 @@ function resizeCanvas(): void {
 const ro = new ResizeObserver(() => resizeCanvas());
 ro.observe(canvas.parentElement!);
 
-// ==================== LEVEL LOADING & HINTS ====================
-
-const INTRO_HINTS: Record<number, string> = {
-  1: 'Tap the exposed orange box below to send ants marching!',
-  3: 'Extra Slot booster unlocked! Use it anytime you need a 6th slot.',
-  4: 'Shuffle booster unlocked! Reorders loose tray boxes when tight.',
-  5: 'Hard Level! Peel the outer rings first to keep waiting slots free.',
-  6: 'Pick Up Claw unlocked! Lift any box back out of a waiting slot.',
-  8: 'New: Mystery "?" boxes reveal their color once uncovered!',
-  9: 'Color Vacuum unlocked! Clears every tile of one chosen color.',
-  15: 'New: Linked boxes move together and take 2 waiting slots!',
-  20: 'Super Hard! Watch the 4-box chain — open plenty of space first.',
-  31: 'New: Mystery "?" tiles on the board reveal when adjacent tiles clear!',
-  41: 'New: Collect the glowing Key on the board to unlock its padlock!',
-  51: 'Chapter 2: Clever Tactics! Watch for buried inner colors in the front row!',
-  76: 'Chapter 3: Master Colony! Larger 17×17 murals with trickier stack traps.',
-  101: 'Chapter 4: Grand Architect! 18×18 puzzles with double-buried columns.',
-  126: 'Chapter 5: Legend of the Nest! Plan every slot — zero ads, pure strategy.',
-  150: 'Grand Finale: The Golden Ant Queen! Conquer all 4 keys & chains!',
-};
+// ==================== LEVEL LOADING ====================
 
 function startLevel(levelNumber: number): void {
   const lv = Math.max(1, Math.min(TOTAL_LEVELS, levelNumber));
@@ -142,13 +104,12 @@ function startLevel(levelNumber: number): void {
   hideAllModals();
   engine.loadLevel(lv);
   resizeCanvas();
-  engine.recomputeLayout(canvas.parentElement!.getBoundingClientRect().width, canvas.parentElement!.getBoundingClientRect().height, true);
+  engine.recomputeLayout(
+    canvas.parentElement!.getBoundingClientRect().width,
+    canvas.parentElement!.getBoundingClientRect().height,
+    true
+  );
   syncHud();
-
-  const hint = INTRO_HINTS[lv];
-  if (hint) {
-    showToast(hint, 3600);
-  }
 }
 
 // ==================== HUD & MODALS ====================
@@ -230,7 +191,6 @@ function hideAllModals(): void {
   modalPause.classList.add('hidden');
   modalGallery.classList.add('hidden');
   modalWin.classList.add('hidden');
-  modalLose.classList.add('hidden');
 }
 
 function handleWin(levelNum: number, title: string, coinsEarned: number): void {
@@ -267,15 +227,6 @@ function handleWin(levelNum: number, title: string, coinsEarned: number): void {
   modalWin.classList.remove('hidden');
 }
 
-function handleLose(): void {
-  const canExtraSlot = !engine.extraSlotUsed && (save.settings.zenUnlimited || save.boosters.extraSlot > 0 || save.coins >= BOOSTER_COSTS.extraSlot);
-  const canClaw = save.settings.zenUnlimited || save.boosters.claw > 0 || save.coins >= BOOSTER_COSTS.claw;
-
-  btnLoseExtraSlot.classList.toggle('hidden', !canExtraSlot);
-  btnLoseClaw.classList.toggle('hidden', !canClaw);
-  modalLose.classList.remove('hidden');
-}
-
 function drawArtworkPreview(targetCanvas: HTMLCanvasElement, bp: LevelBlueprint): void {
   const pctx = targetCanvas.getContext('2d');
   if (!pctx) return;
@@ -287,7 +238,7 @@ function drawArtworkPreview(targetCanvas: HTMLCanvasElement, bp: LevelBlueprint)
 
   const rows = bp.art.length;
   const cols = Math.max(...bp.art.map((l) => l.length));
-  const pad = Math.max(4, Math.round(w * 0.08));
+  const pad = Math.max(3, Math.round(w * 0.04));
   const cell = Math.floor((Math.min(w, h) - pad * 2) / Math.max(rows, cols));
   const ox = Math.round((w - cell * cols) / 2);
   const oy = Math.round((h - cell * rows) / 2);
@@ -460,7 +411,6 @@ toggleZen.addEventListener('click', () => {
   save.settings.zenUnlimited = !save.settings.zenUnlimited;
   persistSave(save);
   syncHud();
-  showToast(save.settings.zenUnlimited ? 'Zen Mode ON: All boosters unlocked & unlimited!' : 'Zen Mode OFF');
 });
 
 btnNextLevel.addEventListener('click', () => {
@@ -472,27 +422,10 @@ btnWinReplay.addEventListener('click', () => {
   startLevel(engine.level.blueprint.level);
 });
 
-btnLoseExtraSlot.addEventListener('click', () => {
-  hideAllModals();
-  engine.phase = 'playing';
-  tryUseBooster('extraSlot');
-});
-
-btnLoseClaw.addEventListener('click', () => {
-  hideAllModals();
-  engine.phase = 'playing';
-  tryUseBooster('claw');
-});
-
-btnLoseRestart.addEventListener('click', () => {
-  startLevel(engine.level.blueprint.level);
-});
-
 function tryUseBooster(type: BoosterType): void {
   audio.unlock();
   const effectiveLevel = Math.max(save.highestLevel, engine.level.blueprint.level);
   if (!save.settings.zenUnlimited && effectiveLevel < BOOSTER_UNLOCK_LEVELS[type]) {
-    showToast(`Unlocks at Level ${BOOSTER_UNLOCK_LEVELS[type]}!`);
     audio.playBump();
     return;
   }
@@ -500,7 +433,6 @@ function tryUseBooster(type: BoosterType): void {
   // Check stock or coin purchase
   if (!save.settings.zenUnlimited && save.boosters[type] <= 0) {
     if (save.coins < BOOSTER_COSTS[type]) {
-      showToast(`Need ${BOOSTER_COSTS[type]} coins (or enable Zen Boosters in Pause menu)!`);
       audio.playBump();
       return;
     }

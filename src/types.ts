@@ -198,11 +198,9 @@ export interface SaveData {
   };
 }
 
-export type GamePhase = 'playing' | 'won' | 'lost';
+export type GamePhase = 'playing' | 'won';
 
 export interface EngineCallbacks {
   onStateChange: () => void;
   onWin: (level: number, title: string, coinsEarned: number) => void;
-  onLose: (level: number) => void;
-  onToast: (message: string) => void;
 }

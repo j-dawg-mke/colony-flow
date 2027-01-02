@@ -20,24 +20,49 @@ interface EmittedChunk {
   waveIndex: number;
 }
 
+interface CandidateAttempt {
+  seedOffset: number;
+  burialScale: number;
+  allowCross: boolean;
+  allowRow0Pipe: boolean;
+  chainRowPref: number[];
+  pairCap?: number;
+  keyFracScale?: number;
+}
+
+const ATTEMPT_SCHEDULE: CandidateAttempt[] = [
+  // Full-intensity tactical trap candidates (6 deterministic seeds)
+  { seedOffset: 0, burialScale: 1.0, allowCross: true, allowRow0Pipe: true, chainRowPref: [2, 3, 1] },
+  { seedOffset: 101, burialScale: 1.0, allowCross: true, allowRow0Pipe: true, chainRowPref: [2, 1, 3] },
+  { seedOffset: 211, burialScale: 1.0, allowCross: true, allowRow0Pipe: true, chainRowPref: [3, 2, 1] },
+  { seedOffset: 307, burialScale: 1.0, allowCross: true, allowRow0Pipe: false, chainRowPref: [2, 3, 1] },
+  { seedOffset: 401, burialScale: 1.0, allowCross: true, allowRow0Pipe: false, chainRowPref: [1, 2, 3] },
+  { seedOffset: 503, burialScale: 0.85, allowCross: true, allowRow0Pipe: false, chainRowPref: [2, 3, 1] },
+  // Slightly relaxed fallback candidates if a tight 3-box chain or deep key layout deadlocked
+  { seedOffset: 607, burialScale: 0.7, allowCross: false, allowRow0Pipe: false, chainRowPref: [2, 3, 1], keyFracScale: 0.55 },
+  { seedOffset: 709, burialScale: 0.55, allowCross: false, allowRow0Pipe: false, chainRowPref: [3, 2, 1], pairCap: 2, keyFracScale: 0.4 },
+  { seedOffset: 811, burialScale: 0.5, allowCross: false, allowRow0Pipe: false, chainRowPref: [0, 2, 3], pairCap: 1, keyFracScale: 0.3 },
+  { seedOffset: 919, burialScale: 0.35, allowCross: false, allowRow0Pipe: false, chainRowPref: [0, 1, 2], pairCap: 0, keyFracScale: 0.25 },
+];
+
 /**
- * Deterministically builds a playable, guaranteed-solvable Colony Flow level
- * from a pixel-art LevelBlueprint by running an outside-in peel simulation
- * to construct authentic tray stacks, strategic burials (on Lv.51+),
- * connected pipes, mystery tiles/boxes, and colored keys/padlocks.
+ * Deterministically builds a high-tension, guaranteed 3-slot-solvable Colony Flow level
+ * from a high-precision pixel-art LevelBlueprint. Uses an internal fast 3-slot solver
+ * to select the sharpest solvable layout that punishes careless tapping while remaining
+ * 100% beatable with 3 waiting slots and ZERO boosters.
  */
 export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
-  const rng = mulberry32((blueprint.seed ?? 1337) + blueprint.level * 7919);
+  const baseSeed = (blueprint.seed ?? 1337) + blueprint.level * 7919;
   const mech = blueprint.mechanics ?? {};
-  const burialLevel = mech.burialLevel ?? 0;
+  const burialLevel = Math.max(1, mech.burialLevel ?? 1);
   const chunkScale = mech.chunkScale ?? 1.0;
 
-  // 1. Parse pixel art grid (normalize rectangular dimensions)
+  // 1. Parse pixel art grid once
   const rawRows = blueprint.art.filter((line) => line.length > 0);
   const rows = rawRows.length;
   const cols = Math.max(...rawRows.map((line) => line.length));
 
-  const cells: (GridCell | null)[][] = [];
+  const templateCells: (GridCell | null)[][] = [];
   const simCells: (GridCell | null)[][] = [];
   const colorCounts: Record<string, number> = {};
   let totalPixels = 0;
@@ -68,11 +93,11 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
         simArr.push(null);
       }
     }
-    cells.push(rowArr);
+    templateCells.push(rowArr);
     simCells.push(simArr);
   }
 
-  // Record which colors are immediately reachable at move 0 (used for smart tactical burials)
+  // Record colors immediately reachable at move 0
   const initialField = computeOpenSpaceField(simCells, rows, cols);
   const initialExposedColors = new Set<ColorKey>();
   for (let r = 0; r < rows; r++) {
@@ -84,11 +109,13 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     }
   }
 
-  // 2. Outside-in peel simulation to emit authentic, 100%-drainable box chunks
-  const baseChunkMin = blueprint.level <= 2 ? 6 : blueprint.level <= 10 ? 8 : 10;
-  const baseChunkMax = blueprint.level <= 2 ? 18 : blueprint.level <= 10 ? 24 : 30;
-  const targetChunkMin = Math.max(6, Math.round(baseChunkMin * chunkScale));
-  const targetChunkMax = Math.max(12, Math.round(baseChunkMax * chunkScale));
+  // 2. Outside-in peel simulation (runs once per level)
+  const peelRng = mulberry32(baseSeed);
+  const desiredBoxCount =
+    blueprint.level <= 10 ? 17 : blueprint.level <= 30 ? 19 : blueprint.level <= 75 ? 21 : 23;
+  const avgChunk = totalPixels / desiredBoxCount;
+  const targetChunkMin = Math.max(8, Math.round(avgChunk * 0.62 * chunkScale));
+  const targetChunkMax = Math.max(targetChunkMin + 6, Math.round(avgChunk * 1.32 * chunkScale));
 
   const chunks: EmittedChunk[] = [];
   const pixelPeelOrder: { r: number; c: number; step: number }[] = [];
@@ -100,7 +127,6 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
   while (remainingPixels > 0) {
     const field = computeOpenSpaceField(simCells, rows, cols);
 
-    // Find all currently exposed pixels grouped by color
     const exposedByColor = new Map<ColorKey, { r: number; c: number; dist: number }[]>();
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -133,14 +159,12 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
       return scoreB - scoreA;
     });
 
-    // Higher burial levels interleave more exposed colors rather than draining one color straight through
-    const altChance = burialLevel >= 3 ? 0.45 : burialLevel >= 1 ? 0.35 : 0.25;
-    const pickIdx =
-      candidates.length > 1 && blueprint.level >= 4 && rng() < altChance ? 1 : 0;
+    const altChance = burialLevel >= 4 ? 0.52 : burialLevel >= 2 ? 0.44 : 0.35;
+    const pickIdx = candidates.length > 1 && peelRng() < altChance ? 1 : 0;
     const chosenColor = candidates[pickIdx][0];
 
     const desiredCap =
-      targetChunkMin + Math.floor(rng() * (targetChunkMax - targetChunkMin + 1));
+      targetChunkMin + Math.floor(peelRng() * (targetChunkMax - targetChunkMin + 1));
 
     const peeled: { r: number; c: number }[] = [];
     while (peeled.length < desiredCap) {
@@ -176,8 +200,7 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
 
     if (peeled.length > 0) {
       const prev = chunks[chunks.length - 1];
-      // On Lv.51+ (burialLevel > 0), merge less aggressively so tray stacks stay deeper & trickier
-      const mergeLimit = burialLevel > 0 ? targetChunkMax - 2 : targetChunkMax + 6;
+      const mergeLimit = Math.max(targetChunkMin + 4, targetChunkMax - 2);
       if (prev && prev.color === chosenColor && prev.count + peeled.length <= mergeLimit) {
         prev.count += peeled.length;
         prev.peeledPixels.push(...peeled);
@@ -192,17 +215,95 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     }
   }
 
-  const trayCols = blueprint.trayCols ?? (blueprint.level >= 20 && blueprint.tier !== 'normal' ? 4 : 3);
+  // 3. Evaluate deterministic tray candidates to guarantee BOTH 3-slot solvability AND high trap tension!
+  let bestLevel: BuiltLevel | null = null;
+  let bestTrapScore = -1;
+
+  for (let i = 0; i < ATTEMPT_SCHEDULE.length; i++) {
+    const attempt = ATTEMPT_SCHEDULE[i];
+    const candidate = assembleTrayCandidate(
+      blueprint,
+      templateCells,
+      rows,
+      cols,
+      totalPixels,
+      colorCounts,
+      chunks,
+      pixelPeelOrder,
+      initialExposedColors,
+      burialLevel,
+      baseSeed + attempt.seedOffset,
+      attempt
+    );
+
+    if (!isThreeSlotSolvable(candidate, 5000)) {
+      continue;
+    }
+
+    const trapScore = measureCarelessTrapScore(candidate, baseSeed + attempt.seedOffset);
+    if (trapScore > bestTrapScore) {
+      bestTrapScore = trapScore;
+      bestLevel = candidate;
+    }
+
+    // Stop early as soon as we find a full-intensity solvable layout with strong careless-tapper trap rate!
+    if (attempt.burialScale >= 0.85 && trapScore >= 5) {
+      break;
+    }
+    // If we had to fall back past full intensity, accept the first solvable layout immediately
+    if (attempt.burialScale < 0.85 && bestLevel) {
+      break;
+    }
+  }
+
+  // Final safety net (should never hit since burialScale 0.0 is wave-ordered)
+  if (!bestLevel) {
+    bestLevel = assembleTrayCandidate(
+      blueprint,
+      templateCells,
+      rows,
+      cols,
+      totalPixels,
+      colorCounts,
+      chunks,
+      pixelPeelOrder,
+      initialExposedColors,
+      0,
+      baseSeed + 999,
+      { seedOffset: 999, burialScale: 0, allowCross: false, allowRow0Pipe: false, chainRowPref: [0] }
+    );
+  }
+
+  return bestLevel;
+}
+
+function assembleTrayCandidate(
+  blueprint: LevelBlueprint,
+  templateCells: (GridCell | null)[][],
+  rows: number,
+  cols: number,
+  totalPixels: number,
+  colorCounts: Record<string, number>,
+  chunks: EmittedChunk[],
+  pixelPeelOrder: { r: number; c: number; step: number }[],
+  initialExposedColors: Set<ColorKey>,
+  burialLevel: number,
+  seed: number,
+  attempt: CandidateAttempt
+): BuiltLevel {
+  const rng = mulberry32(seed);
+  const mech = blueprint.mechanics ?? {};
+  const cells = templateCells.map((row) => row.map((c) => (c ? { ...c } : null)));
+
+  const trayCols = blueprint.trayCols ?? (blueprint.level >= 15 ? 4 : 3);
   const trayColumns: BoxItem[][] = Array.from({ length: trayCols }, () => []);
   const boxWaveMap = new Map<string, number>();
 
-  // 3. Distribute emitted chunks across columns in topological wave order
-  const maxBoxesPerRow = trayCols;
   for (let i = 0; i < chunks.length; i++) {
     const ch = chunks[i];
-    const rowIdx = Math.floor(i / maxBoxesPerRow);
-    const rawCol = i % maxBoxesPerRow;
-    const colIdx = rowIdx % 2 === 0 ? rawCol : (maxBoxesPerRow - 1 - rawCol);
+    const rowIdx = Math.floor(i / trayCols);
+    const rawCol = i % trayCols;
+    const colIdx = rowIdx % 2 === 0 ? rawCol : trayCols - 1 - rawCol;
 
     const box: BoxItem = {
       id: `L${blueprint.level}_B${i}`,
@@ -226,28 +327,29 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     trayColumns[colIdx].push(box);
   }
 
-  // 3b. STRATEGIC TACTICAL BURIALS (Levels 51-150, burialLevel 1..5):
-  //     Carefully promote inner-layer "bait" boxes into Row 0 / Row 1 of select columns,
-  //     burying needed outer-layer boxes behind them so players MUST read the stack,
-  //     avoid trapping all 5 slots, and sequence columns intelligently!
-  if (burialLevel > 0) {
-    applyStrategicBurials(
-      trayColumns,
-      boxWaveMap,
-      initialExposedColors,
-      burialLevel,
-      mech.linkedChainSize ?? 0,
-      blueprint.level,
-      rng
-    );
-  }
+  const cappedChainSize = Math.min(3, mech.linkedChainSize ?? 0);
+  const effBurial = Math.round(burialLevel * attempt.burialScale);
 
-  // 4. Apply Mystery '?' Board Tiles (Hidden Food) on inner-wave pixels
+  const safeCol =
+    effBurial > 0
+      ? applyStrategicBurials(
+          trayColumns,
+          boxWaveMap,
+          initialExposedColors,
+          effBurial,
+          cappedChainSize,
+          blueprint.level + attempt.seedOffset,
+          attempt.allowCross,
+          rng
+        )
+      : 0;
+
+  // Mystery '?' board tiles
   if (mech.mysteryBoard && pixelPeelOrder.length > 20) {
-    const innerStart = Math.floor(pixelPeelOrder.length * (burialLevel >= 3 ? 0.38 : 0.45));
+    const innerStart = Math.floor(pixelPeelOrder.length * (burialLevel >= 3 ? 0.36 : 0.44));
     const innerEnd = Math.floor(pixelPeelOrder.length * 0.88);
-    const hiddenFrac = burialLevel >= 4 ? 0.2 : burialLevel >= 2 ? 0.17 : 0.14;
-    const hiddenTarget = Math.min(48, Math.max(12, Math.floor(totalPixels * hiddenFrac)));
+    const hiddenFrac = burialLevel >= 4 ? 0.2 : burialLevel >= 2 ? 0.16 : 0.13;
+    const hiddenTarget = Math.min(72, Math.max(16, Math.floor(totalPixels * hiddenFrac)));
     let placed = 0;
     for (let k = innerStart; k < innerEnd && placed < hiddenTarget; k++) {
       const { r, c } = pixelPeelOrder[k];
@@ -260,34 +362,26 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     }
   }
 
-  // 5. Apply Connected Boxes (Horizontal pairs/chains & Vertical pairs)
+  // Connected boxes (3-box chains & 2-box horizontal/vertical pipes)
   let linkCounter = 0;
   const linkedIds = new Set<string>();
   const maxRows = Math.max(...trayColumns.map((col) => col.length));
 
-  if (mech.linkedChainSize && mech.linkedChainSize >= 3) {
-    const chainLen = Math.min(mech.linkedChainSize, trayCols);
-    // For 4-box full-width chains on burial levels, place at Row 2 or 3 (or 0) so players can open 4 slots cleanly!
-    const preferredRows =
-      burialLevel >= 2
-        ? chainLen >= 4
-          ? [2, 3, 0]
-          : [1, 2, 0]
-        : mech.linkedChainSize === 4
-          ? [0, 1]
-          : [1, 2, 0];
-    for (const r of preferredRows) {
+  if (cappedChainSize === 3 && trayCols >= 3 && attempt.burialScale > 0) {
+    const startCol = trayCols === 4 ? (blueprint.level + attempt.seedOffset) % 2 : 0;
+    for (const r of attempt.chainRowPref) {
       let ok = true;
-      for (let c = 0; c < chainLen; c++) {
-        if (!trayColumns[c][r] || linkedIds.has(trayColumns[c][r].id)) {
+      for (let k = 0; k < 3; k++) {
+        const b = trayColumns[startCol + k]?.[r];
+        if (!b || linkedIds.has(b.id)) {
           ok = false;
           break;
         }
       }
       if (ok) {
         const lid = `L${blueprint.level}_LINK${linkCounter++}`;
-        for (let c = 0; c < chainLen; c++) {
-          const b = trayColumns[c][r];
+        for (let k = 0; k < 3; k++) {
+          const b = trayColumns[startCol + k][r];
           b.linkId = lid;
           b.linkDir = 'horizontal';
           linkedIds.add(b.id);
@@ -297,19 +391,18 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     }
   }
 
-  const desiredPairs = mech.linkedPairs ?? 0;
+  const desiredPairs =
+    attempt.pairCap !== undefined ? Math.min(mech.linkedPairs ?? 0, attempt.pairCap) : (mech.linkedPairs ?? 0);
   let pairsPlaced = 0;
+  const startPipeRow = attempt.allowRow0Pipe && effBurial >= 3 ? 0 : 1;
 
-  // On burialLevel >= 3, allow a tricky Row-0 or Row-1 vertical pipe right near the start!
-  const startPipeRow = burialLevel >= 3 ? 0 : 1;
   for (let r = startPipeRow; r < maxRows && pairsPlaced < desiredPairs; r++) {
     const tryVertical = pairsPlaced % 2 === 1 && r + 1 < maxRows;
     if (tryVertical) {
       for (let c = 0; c < trayCols && pairsPlaced < desiredPairs; c++) {
+        if (r === 0 && c === safeCol) continue;
         const a = trayColumns[c][r];
         const b = trayColumns[c][r + 1];
-        // Avoid linking Row 0 of ALL safe starter columns vertically
-        if (r === 0 && c === 0) continue;
         if (a && b && !linkedIds.has(a.id) && !linkedIds.has(b.id)) {
           const lid = `L${blueprint.level}_LINK${linkCounter++}`;
           a.linkId = lid;
@@ -323,7 +416,7 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
       }
     } else {
       for (let c = 0; c < trayCols - 1 && pairsPlaced < desiredPairs; c++) {
-        if (r === 0 && c === 0) continue;
+        if (r === 0 && (c === safeCol || c + 1 === safeCol)) continue;
         const a = trayColumns[c][r];
         const b = trayColumns[c + 1][r];
         if (a && b && !linkedIds.has(a.id) && !linkedIds.has(b.id)) {
@@ -340,12 +433,11 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     }
   }
 
-  // 6. Apply Colored Keys & Padlocked Tray Boxes
+  // Colored keys & padlocks
   const desiredKeys = mech.keys ?? 0;
-  if (desiredKeys > 0 && pixelPeelOrder.length >= 12) {
+  if (desiredKeys > 0 && pixelPeelOrder.length >= 16) {
     const keyPalette: ColorKey[] = ['Y', 'G', 'C', 'R', 'V'];
     const lockCandidates: BoxItem[] = [];
-    // Put padlocks on deeper rows (row >= 2, preferring highest row / late wave boxes)
     for (let r = maxRows - 1; r >= 2; r--) {
       for (let c = 0; c < trayCols; c++) {
         const b = trayColumns[c][r];
@@ -354,12 +446,13 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
         }
       }
     }
+    lockCandidates.sort((a, b) => (boxWaveMap.get(b.id) ?? 0) - (boxWaveMap.get(a.id) ?? 0));
 
-    // Place keys deeper on higher levels (keyDepth up to ~0.48), still well before bottom-row padlocks!
-    const maxKeyFrac = Math.min(0.48, mech.keyDepth ?? 0.28);
-    const minKeyFrac = burialLevel >= 2 ? Math.max(0.08, maxKeyFrac * 0.35) : 0;
+    const keyScale = attempt.keyFracScale ?? (attempt.burialScale < 0.7 ? 0.72 : 1);
+    const maxKeyFrac = Math.min(0.4, (mech.keyDepth ?? 0.3) * keyScale);
+    const minKeyFrac = effBurial >= 3 && keyScale >= 0.8 ? Math.max(0.05, maxKeyFrac * 0.25) : 0;
     const keySliceStart = Math.floor(pixelPeelOrder.length * minKeyFrac);
-    const keySliceEnd = Math.max(keySliceStart + 8, Math.floor(pixelPeelOrder.length * maxKeyFrac));
+    const keySliceEnd = Math.max(keySliceStart + 10, Math.floor(pixelPeelOrder.length * maxKeyFrac));
 
     const earlyPixels = pixelPeelOrder
       .slice(keySliceStart, keySliceEnd)
@@ -388,7 +481,7 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
     }
   }
 
-  // 7. Apply Mystery '?' Tray Boxes in row >= 1 (never locked, never row 0)
+  // Mystery '?' tray boxes in row >= 1
   const desiredMystery = mech.mysteryTray ?? 0;
   if (desiredMystery > 0) {
     const mysteryCandidates: BoxItem[] = [];
@@ -421,42 +514,39 @@ export function buildLevel(blueprint: LevelBlueprint): BuiltLevel {
   };
 }
 
-/**
- * Introduces real Colony Flow! strategic depth on Levels 51-150 by carefully
- * inverting select columns so inner-layer ("bait") boxes sit in front of
- * outer-layer boxes, creating genuine 5-slot planning tension while keeping
- * at least 1-2 safe opening columns so every level remains fair and solvable.
- */
 function applyStrategicBurials(
   trayColumns: BoxItem[][],
   boxWaveMap: Map<string, number>,
   initialExposedColors: Set<ColorKey>,
   burialLevel: number,
   linkedChainSize: number,
-  levelNumber: number,
+  rotSeed: number,
+  allowCross: boolean,
   rng: () => number
-): void {
+): number {
   const numCols = trayColumns.length;
-  if (numCols < 3) return;
+  if (numCols < 3) return 0;
 
-  // Rotate which column holds the guaranteed safe starter color so players must read the board!
-  const safeCol = (levelNumber * 3 + 1) % numCols;
+  const safeCol = (rotSeed * 3 + 1) % numCols;
   if (safeCol !== 0 && trayColumns[0][0] && trayColumns[safeCol][0]) {
     const tmp = trayColumns[0][0];
     trayColumns[0][0] = trayColumns[safeCol][0];
     trayColumns[safeCol][0] = tmp;
   }
 
-  // Place inner-layer "bait" boxes into Row 0 of 1..3 non-safe columns
-  const baitColsTarget =
-    linkedChainSize >= 4
-      ? Math.min(2, numCols - 2)
-      : burialLevel >= 4
-        ? Math.min(3, numCols - 1)
-        : burialLevel >= 2
-          ? Math.min(2, numCols - 1)
-          : 1;
+  if (trayColumns[safeCol][0] && !initialExposedColors.has(trayColumns[safeCol][0].color)) {
+    for (let c = 0; c < numCols; c++) {
+      if (trayColumns[c][0] && initialExposedColors.has(trayColumns[c][0].color)) {
+        const tmp = trayColumns[safeCol][0];
+        trayColumns[safeCol][0] = trayColumns[c][0];
+        trayColumns[c][0] = tmp;
+        break;
+      }
+    }
+  }
 
+  // Plant inner-layer bait boxes into Row 0 of ALL non-safe columns!
+  const baitColsTarget = numCols - 1;
   const candidateCols = Array.from({ length: numCols }, (_, i) => i).filter((c) => c !== safeCol);
   for (let i = candidateCols.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -467,9 +557,9 @@ function applyStrategicBurials(
   for (const colIdx of candidateCols) {
     if (baitsPlaced >= baitColsTarget) break;
     const col = trayColumns[colIdx];
-    if (col.length < 3) continue;
+    if (col.length < 2) continue;
 
-    const maxLookRow = Math.min(col.length - 1, burialLevel >= 3 ? 4 : 2);
+    const maxLookRow = Math.min(col.length - 1, burialLevel >= 3 ? 4 : 3);
     let baitRow = -1;
     for (let r = 1; r <= maxLookRow; r++) {
       if (!initialExposedColors.has(col[r].color)) {
@@ -482,23 +572,37 @@ function applyStrategicBurials(
       const [baitBox] = col.splice(baitRow, 1);
       col.unshift(baitBox);
       baitsPlaced++;
-
-      // On Chapter 4-5 (burialLevel >= 4), create a 2-deep bait trap on the first bait column
-      // so carelessly digging that column clogs 2 waiting slots at once!
-      if (burialLevel >= 4 && baitsPlaced === 1 && linkedChainSize < 4 && col.length >= 4) {
-        for (let r = 2; r < Math.min(col.length, 5); r++) {
-          if (!initialExposedColors.has(col[r].color) && col[r].color !== col[0].color) {
-            const [bait2] = col.splice(r, 1);
-            col.splice(1, 0, bait2);
+    } else if (col[0] && initialExposedColors.has(col[0].color)) {
+      let swapped = false;
+      for (let otherC = 0; otherC < numCols && !swapped; otherC++) {
+        const oCol = trayColumns[otherC];
+        for (let r = 1; r <= Math.min(oCol.length - 1, 3); r++) {
+          if (!initialExposedColors.has(oCol[r].color)) {
+            const tmp = col[0];
+            col[0] = oCol[r];
+            oCol[r] = tmp;
+            baitsPlaced++;
+            swapped = true;
             break;
           }
         }
       }
     }
+
+    // 2-deep bait trap on high burial levels
+    if (burialLevel >= 3 && baitsPlaced === 1 && linkedChainSize < 3 && col.length >= 4) {
+      for (let r = 2; r < Math.min(col.length, 5); r++) {
+        if (!initialExposedColors.has(col[r].color) && col[r].color !== col[0].color) {
+          const [bait2] = col.splice(r, 1);
+          col.splice(1, 0, bait2);
+          break;
+        }
+      }
+    }
   }
 
-  // Step B: Mid-stack local inversions in rows 1..(len-2) to require reading 2-3 moves ahead
-  const midSwaps = linkedChainSize >= 4 ? Math.min(2, burialLevel) : burialLevel + (burialLevel >= 4 ? 1 : 0);
+  // Mid-stack local inversions
+  const midSwaps = linkedChainSize >= 3 ? Math.min(2, burialLevel) : burialLevel + 1;
   for (let s = 0; s < midSwaps; s++) {
     const colIdx = Math.floor(rng() * numCols);
     const col = trayColumns[colIdx];
@@ -514,8 +618,8 @@ function applyStrategicBurials(
     }
   }
 
-  // Step C: Cross-column shuffle in Row 1..2 on high burial levels (3..5)
-  if (burialLevel >= 3 && linkedChainSize < 4) {
+  // Cross-column weave in Rows 1..2
+  if (allowCross && burialLevel >= 2 && linkedChainSize < 3) {
     const crossCount = burialLevel;
     for (let k = 0; k < crossCount; k++) {
       const c1 = Math.floor(rng() * numCols);
@@ -528,4 +632,286 @@ function applyStrategicBurials(
       }
     }
   }
+
+  return safeCol;
+}
+
+// ==================== FAST INTERNAL 3-SLOT VERIFIER ====================
+
+interface SimAction {
+  boxes: BoxItem[];
+  cols: number[];
+  positions: { c: number; r: number }[];
+}
+
+function getSimExposedActions(trayColumns: BoxItem[][]): SimAction[] {
+  const seenLinks = new Set<string>();
+  const actions: SimAction[] = [];
+
+  for (let c = 0; c < trayColumns.length; c++) {
+    const col = trayColumns[c];
+    if (col.length === 0) continue;
+    const top = col[0];
+    if (top.lockedByKey) continue;
+
+    if (!top.linkId) {
+      actions.push({ boxes: [top], cols: [c], positions: [{ c, r: 0 }] });
+      continue;
+    }
+
+    if (seenLinks.has(top.linkId)) continue;
+    seenLinks.add(top.linkId);
+
+    const members: { box: BoxItem; c: number; r: number }[] = [];
+    for (let cc = 0; cc < trayColumns.length; cc++) {
+      for (let rr = 0; rr < trayColumns[cc].length; rr++) {
+        if (trayColumns[cc][rr].linkId === top.linkId) {
+          members.push({ box: trayColumns[cc][rr], c: cc, r: rr });
+        }
+      }
+    }
+
+    if (members.some((m) => m.box.lockedByKey)) continue;
+
+    if (top.linkDir === 'vertical') {
+      const sameCol = members.every((m) => m.c === c);
+      members.sort((a, b) => a.r - b.r);
+      const contiguous = members.every((m, idx) => m.r === idx);
+      if (sameCol && contiguous) {
+        actions.push({
+          boxes: members.map((m) => m.box),
+          cols: [c],
+          positions: members.map((m) => ({ c: m.c, r: m.r })),
+        });
+      }
+    } else if (members.every((m) => m.r === 0)) {
+      members.sort((a, b) => a.c - b.c);
+      actions.push({
+        boxes: members.map((m) => m.box),
+        cols: members.map((m) => m.c),
+        positions: members.map((m) => ({ c: m.c, r: m.r })),
+      });
+    }
+  }
+
+  return actions;
+}
+
+function simApplyAction(action: SimAction, trayColumns: BoxItem[][], slots: (BoxItem | null)[]): void {
+  const byCol = new Map<number, number[]>();
+  for (const pos of action.positions) {
+    const arr = byCol.get(pos.c) ?? [];
+    arr.push(pos.r);
+    byCol.set(pos.c, arr);
+  }
+  for (const [colIdx, rowsToDel] of byCol.entries()) {
+    rowsToDel.sort((a, b) => b - a);
+    for (const rIdx of rowsToDel) {
+      trayColumns[colIdx].splice(rIdx, 1);
+    }
+  }
+  let bIdx = 0;
+  for (let s = 0; s < slots.length && bIdx < action.boxes.length; s++) {
+    if (slots[s] === null) {
+      slots[s] = action.boxes[bIdx++];
+    }
+  }
+}
+
+function simDrainSlots(
+  cells: (GridCell | null)[][],
+  rows: number,
+  cols: number,
+  slots: (BoxItem | null)[],
+  trayColumns: BoxItem[][]
+): void {
+  let progress = true;
+  while (progress) {
+    progress = false;
+    const field = computeOpenSpaceField(cells, rows, cols);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = cells[r][c];
+        if (cell && cell.state === 'alive' && cell.hiddenFood && isCellExposed(field, r, c)) {
+          cell.hiddenFood = false;
+          progress = true;
+        }
+      }
+    }
+
+    for (let s = 0; s < slots.length; s++) {
+      const box = slots[s];
+      if (!box || box.remaining <= 0) continue;
+
+      let target: GridCell | null = null;
+      for (let r = rows - 1; r >= 0 && !target; r--) {
+        for (let c = 0; c < cols; c++) {
+          const cell = cells[r][c];
+          if (
+            cell &&
+            cell.state === 'alive' &&
+            !cell.hiddenFood &&
+            cell.color === box.color &&
+            isCellExposed(field, r, c)
+          ) {
+            target = cell;
+            break;
+          }
+        }
+      }
+
+      if (target) {
+        target.state = 'cleared';
+        box.remaining--;
+        progress = true;
+
+        if (target.keyColor) {
+          const kColor = target.keyColor;
+          target.keyColor = undefined;
+          for (const col of trayColumns) {
+            for (const tb of col) {
+              if (tb.lockedByKey === kColor) tb.lockedByKey = undefined;
+            }
+          }
+        }
+      }
+    }
+
+    const linkRem = new Map<string, number>();
+    for (const b of slots) {
+      if (b && b.linkId) linkRem.set(b.linkId, (linkRem.get(b.linkId) ?? 0) + b.remaining);
+    }
+    for (let s = 0; s < slots.length; s++) {
+      const b = slots[s];
+      if (!b) continue;
+      if (!b.linkId && b.remaining <= 0) {
+        slots[s] = null;
+        progress = true;
+      } else if (b.linkId && (linkRem.get(b.linkId) ?? 0) <= 0) {
+        slots[s] = null;
+        progress = true;
+      }
+    }
+  }
+}
+
+function isThreeSlotSolvable(level: BuiltLevel, maxSteps: number): boolean {
+  const { rows, cols } = level;
+  const cells = level.cells.map((row) => row.map((c) => (c ? { ...c } : null)));
+  const trayColumns = level.trayColumns.map((col) => col.map((b) => ({ ...b })));
+  const slots: (BoxItem | null)[] = [null, null, null];
+  const visited = new Set<string>();
+  let steps = 0;
+
+  function stateKey(): string {
+    const tKey = trayColumns.map((col) => col.map((b) => `${b.id}${b.lockedByKey ? 'L' : ''}`).join(',')).join('|');
+    const sKey = slots
+      .map((b) => (b ? `${b.id}:${b.remaining}` : '_'))
+      .sort()
+      .join(',');
+    return `${tKey}#${sKey}`;
+  }
+
+  function search(): boolean {
+    if (steps++ > maxSteps) return false;
+
+    const remBoxes = trayColumns.reduce((a, c) => a + c.length, 0);
+    const activeSlots = slots.filter(Boolean).length;
+    if (remBoxes === 0 && activeSlots === 0) return true;
+
+    const key = stateKey();
+    if (visited.has(key)) return false;
+    visited.add(key);
+
+    const freeSlots = slots.filter((s) => s === null).length;
+    const actions = getSimExposedActions(trayColumns).filter((a) => a.boxes.length <= freeSlots);
+    if (actions.length === 0) return false;
+
+    const field = computeOpenSpaceField(cells, rows, cols);
+    const exposedCounts = new Map<ColorKey, number>();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = cells[r][c];
+        if (cell && cell.state === 'alive' && !cell.hiddenFood && isCellExposed(field, r, c)) {
+          exposedCounts.set(cell.color, (exposedCounts.get(cell.color) ?? 0) + 1);
+        }
+      }
+    }
+
+    const scored = actions.map((a) => {
+      let score = 0;
+      for (const b of a.boxes) {
+        const exp = exposedCounts.get(b.color) ?? 0;
+        score += exp > 0 ? 140 + Math.min(exp, b.remaining) * 5 : -45;
+      }
+      for (const c of a.cols) {
+        const behind = trayColumns[c][1];
+        if (behind && !behind.lockedByKey && (exposedCounts.get(behind.color) ?? 0) > 0) {
+          score += 65;
+        }
+      }
+      score += Math.max(...a.cols.map((c) => trayColumns[c].length)) * 2;
+      return { action: a, score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+
+    for (const { action } of scored.slice(0, 5)) {
+      const snapCells = cells.map((row) => row.map((c) => (c ? { ...c } : null)));
+      const snapTray = trayColumns.map((col) => col.map((b) => ({ ...b })));
+      const snapSlots = slots.map((b) => (b ? { ...b } : null));
+
+      simApplyAction(action, trayColumns, slots);
+      simDrainSlots(cells, rows, cols, slots, trayColumns);
+
+      if (search()) return true;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) cells[r][c] = snapCells[r][c];
+      }
+      for (let c = 0; c < trayColumns.length; c++) trayColumns[c] = snapTray[c];
+      for (let s = 0; s < slots.length; s++) slots[s] = snapSlots[s];
+    }
+
+    return false;
+  }
+
+  return search();
+}
+
+/** Returns 0..6 score measuring how many careless/random runs fail on this candidate */
+function measureCarelessTrapScore(level: BuiltLevel, seed: number): number {
+  let fails = 0;
+  const modes: ('ltr' | 'rtl' | 'rand')[] = ['ltr', 'rtl', 'rand', 'rand', 'rand', 'rand'];
+  for (let m = 0; m < modes.length; m++) {
+    const mode = modes[m];
+    const { rows, cols } = level;
+    const cells = level.cells.map((row) => row.map((c) => (c ? { ...c } : null)));
+    const trayColumns = level.trayColumns.map((col) => col.map((b) => ({ ...b })));
+    const slots: (BoxItem | null)[] = [null, null, null];
+    const rng = mulberry32(seed + m * 97);
+    let won = false;
+
+    for (let step = 0; step < 90; step++) {
+      const rem = trayColumns.reduce((a, c) => a + c.length, 0);
+      if (rem === 0 && slots.every((s) => s === null)) {
+        won = true;
+        break;
+      }
+      const free = slots.filter((s) => s === null).length;
+      const actions = getSimExposedActions(trayColumns).filter((a) => a.boxes.length <= free);
+      if (actions.length === 0) break;
+      const chosen =
+        mode === 'ltr'
+          ? actions[0]
+          : mode === 'rtl'
+            ? actions[actions.length - 1]
+            : actions[Math.floor(rng() * actions.length)];
+      simApplyAction(chosen, trayColumns, slots);
+      simDrainSlots(cells, rows, cols, slots, trayColumns);
+    }
+
+    if (!won) fails++;
+  }
+  return fails;
 }
